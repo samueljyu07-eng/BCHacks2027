@@ -3,7 +3,7 @@
 // (S, raceT, carMeta, carState, idxAt are top-level bindings of the classic script).
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
-import { configureRenderer, createStyle } from './style/index.js';   // all venue visuals live in web/style/
+import { createRenderer, createStyle } from './style/index.js';   // all venue visuals live in web/style/
 
 const R = window.RACE, TK = R.track, N = TK.x.length, LAP = R.lapLength;
 const ROAD_W = 4.5, CONE_OFF = 2.9, CAR_SCALE = 1.52, CAR_LIFT = 0.397 * CAR_SCALE;
@@ -11,8 +11,7 @@ const host = document.getElementById('view3d');
 const $ = id => document.getElementById(id);
 
 // ---------------- renderer / scene ----------------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-configureRenderer(renderer);
+const renderer = createRenderer();          // post-processing owns AA (SMAA), so no MSAA on the canvas
 host.prepend(renderer.domElement);
 renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:8px';
 

@@ -10,13 +10,17 @@ import { createGround } from './ground.js';
 import { createTrackDecor } from './trackDecor.js';
 import { createVenue } from './venue.js';
 import { createLayout } from './layout.js';
+import { createPost } from './post.js';
 
-export function configureRenderer(renderer) {
+export function createRenderer() {
+  // antialias off + no stencil: the EffectComposer renders to its own buffers and SMAA does the AA
+  const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = THREE.NoToneMapping;        // AgX tone mapping happens in the post chain
   initAssets(renderer);
+  return renderer;
 }
 
 export function createStyle(ctx, T) {
@@ -26,9 +30,11 @@ export function createStyle(ctx, T) {
   const track = createTrackDecor(ctx, T, ground);
   const venue = createVenue(ctx, T, ground, layout);
   const parts = [env, ground, track, venue];
+  const post = createPost(ctx);
+  let lastDt = 1 / 60;
   return {
-    env, ground, layout, venue,
-    update(f) { for (const p of parts) p.update(f); },
-    render() { ctx.renderer.render(ctx.scene, ctx.camera); },
+    env, ground, layout, venue, post,
+    update(f) { lastDt = f.dt; for (const p of parts) p.update(f); },
+    render() { post.render(lastDt); },
   };
 }
