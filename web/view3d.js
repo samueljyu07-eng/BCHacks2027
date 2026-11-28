@@ -3,8 +3,7 @@
 // (S, raceT, carMeta, carState, idxAt are top-level bindings of the classic script).
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
-import { HDRLoader } from './vendor/jsm/loaders/HDRLoader.js';
-import { Sky } from './vendor/jsm/objects/Sky.js';
+import { configureRenderer, createStyle } from './style/index.js';   // all venue visuals live in web/style/
 
 const R = window.RACE, TK = R.track, N = TK.x.length, LAP = R.lapLength;
 const ROAD_W = 4.5, CONE_OFF = 2.9, CAR_SCALE = 1.52, CAR_LIFT = 0.397 * CAR_SCALE;
@@ -13,39 +12,12 @@ const $ = id => document.getElementById(id);
 
 // ---------------- renderer / scene ----------------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+configureRenderer(renderer);
 host.prepend(renderer.domElement);
 renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:8px';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#9cd2ff');            // shown only until the sky dome is drawn
-scene.fog = new THREE.Fog('#dfe9ee', 120, 700);              // ~ the sky shader's horizon colour
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 2000);
-const SUN_DIR = new THREE.Vector3(30, 60, 20).normalize();  // same offset the shadow-casting sun uses in loop()
-// visible sky: three.js Preetham Sky shader (follows the camera; draws at the far plane)
-const sky = new Sky(); sky.scale.setScalar(1000); sky.frustumCulled = false; scene.add(sky);
-Object.assign(sky.material.uniforms, { turbidity: { value: 2 }, rayleigh: { value: 1 }, mieCoefficient: { value: 0.005 },
-  mieDirectionalG: { value: 0.8 }, cloudCoverage: { value: 0.35 } });
-sky.material.uniforms.sunPosition.value.copy(SUN_DIR);
-// with a high noon sun the Preetham sky saturates to white under ACES at this scene's 1.05 exposure,
-// so scale only the sky (0.18 gives a deep blue zenith fading to a pale horizon that matches the fog)
-sky.material.uniforms.skyExposure = { value: 0.18 };
-sky.material.fragmentShader = 'uniform float skyExposure;\n' + sky.material.fragmentShader
-  .replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * skyExposure, 1.0 );');
-// lighting / reflections: Poly Haven "Kloofendal 43d Clear (Pure Sky)" HDRI, CC0 (polyhaven.com)
-{ const pmrem = new THREE.PMREMGenerator(renderer);
-  new HDRLoader().load('./assets/polyhaven/kloofendal_43d_clear_puresky_1k.hdr', hdr => {
-    hdr.mapping = THREE.EquirectangularReflectionMapping;
-    scene.environment = pmrem.fromEquirectangular(hdr).texture; scene.environmentIntensity = 0.8;
-    hdr.dispose(); pmrem.dispose(); }); }
-scene.add(new THREE.HemisphereLight('#e8f4ff', '#4f7a3a', 0.6));
-const sun = new THREE.DirectionalLight('#fff6e0', 2.4);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 200 });
-scene.add(sun, sun.target);
 
 // ---------------- track geometry from track.csv ----------------
 const cx = TK.x.reduce((a, b) => a + b) / N, cz = TK.z.reduce((a, b) => a + b) / N;
@@ -78,127 +50,15 @@ function ribbon(from, to, off0, off1, yLift, colorFn) { // strip between lateral
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-function canvasTex(w, h, draw, rep) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t;
-}
-
-// ground: grass + circuit tarmac apron (FS UK runs on Silverstone's tarmac)
-const xs = P.map(p => p.x), zs = P.map(p => p.z);
-const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
-const grassTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#5aa845'; x.fillRect(0, 0, w, h);
-  for (let k = 0; k < 2500; k++) { x.fillStyle = Math.random() < .5 ? '#4f9a3d' : '#66b450'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, [120, 120]);
-const grass = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ map: grassTex }));
-grass.rotation.x = -Math.PI / 2; grass.position.y = Math.min(...TK.y) - 0.35; grass.receiveShadow = true; scene.add(grass);
-const apronTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#8a8d94'; x.fillRect(0, 0, w, h);
-  for (let k = 0; k < 4000; k++) { const v = 120 + Math.random() * 30 | 0; x.fillStyle = `rgb(${v},${v + 2},${v + 8})`; x.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }, [40, 40]);
-// The apron is terrain, not a flat sheet: track.csv climbs ~3.2 m, so the ground takes the road's height
-// under and beside it, blends smoothly between nearby track sections, and eases down to the flat grass
-// level toward the edges. It sits GROUND_DROP below the road surface so the road stays visible on top.
-const APRON_BASE = Math.min(...TK.y) - 0.2, GROUND_DROP = 0.03, CELL = 2;
-function groundY(x, z) {
-  let dmin = Infinity, imin = 0; const d2 = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const dx = P[i].x - x, dz = P[i].z - z; d2[i] = dx * dx + dz * dz; if (d2[i] < dmin) { dmin = d2[i]; imin = i; } }
-  dmin = Math.sqrt(dmin);
-  let y;
-  if (dmin < ROAD_W / 2 + 1.5) y = P[imin].y;                       // on/next to the road: exactly the road's height
-  else { let sw = 0, sy = 0;                                         // otherwise: soft blend of nearby track heights
-    for (let i = 0; i < N; i++) { const e = Math.sqrt(d2[i]) - dmin; if (e > 8) continue; const w = Math.exp(-e / 1.5); sw += w; sy += w * P[i].y; }
-    y = sy / sw; }
-  const t = Math.min(1, Math.max(0, (dmin - 12) / 28));               // 12 m → 40 m from the road: ease down to the base
-  return THREE.MathUtils.lerp(y - GROUND_DROP, APRON_BASE, t * t * (3 - 2 * t));
-}
-const apronW = maxX - minX + 70, apronD = maxZ - minZ + 70;
-const apronGeo = new THREE.PlaneGeometry(apronW, apronD, Math.ceil(apronW / CELL), Math.ceil(apronD / CELL));
-apronGeo.rotateX(-Math.PI / 2); apronGeo.translate((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
-{ const pos = apronGeo.attributes.position; for (let v = 0; v < pos.count; v++) pos.setY(v, groundY(pos.getX(v), pos.getZ(v))); }
-apronGeo.computeVertexNormals();
-const apron = new THREE.Mesh(apronGeo, new THREE.MeshLambertMaterial({ map: apronTex }));
-apron.receiveShadow = true; scene.add(apron);
-
-// road: Poly Haven "Asphalt Track" PBR set, CC0 (polyhaven.com), one tile per road width (4.5 m square)
-const texLoader = new THREE.TextureLoader(), maxAniso = renderer.capabilities.getMaxAnisotropy();
-function phTex(file, srgb) {
-  const t = texLoader.load(`./assets/polyhaven/${file}`); t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = maxAniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-const roadGeo = ribbon(0, N, ROAD_W / 2, -ROAD_W / 2, 0.02);
-{ const uv = []; for (let s = 0; s <= N; s++) uv.push(0, s / ROAD_W, 1, s / ROAD_W); roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
-const road = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({
-  map: phTex('asphalt_track_diff_1k.jpg', true), normalMap: phTex('asphalt_track_nor_gl_1k.jpg'),
-  roughnessMap: phTex('asphalt_track_rough_1k.jpg'), roughness: 1, side: THREE.DoubleSide }));
-road.receiveShadow = true; scene.add(road);
-// painted white edge lines (used to be baked into the old canvas texture)
-{ const lineMat = new THREE.MeshStandardMaterial({ color: '#f2f2f2', roughness: .6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 });
-  for (const side of [1, -1]) { const m = new THREE.Mesh(ribbon(0, N, side * (ROAD_W / 2 - .08), side * (ROAD_W / 2 - .22), 0.03), lineMat); m.receiveShadow = true; scene.add(m); } }
-
 // braking zones: red painted boards across the road (static, from track.csv)
 const brakeMat = new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide });
 for (let s = 0; s < N; s++) if (TK.brake[s] && !TK.brake[(s - 1 + N) % N]) {
   let e = s; while (TK.brake[(e + 1) % N] && e - s < 200) e++;
   scene.add(new THREE.Mesh(ribbon(s, e, ROAD_W / 2 - .15, -ROAD_W / 2 + .15, 0.045), brakeMat));
 }
-// kerbs on tight corners: red/white alternating every metre
-const kerbMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: THREE.DoubleSide });
-const kerbCol = s => (Math.floor(s / 1.5) % 2 ? [0.9, 0.12, 0.1] : [0.95, 0.95, 0.95]);
-for (let s = 5; s < N - 5; s++) if (TK.radius[s] < 30 && TK.radius[s - 1] >= 30) {
-  let e = s; while (e < N - 5 && TK.radius[e + 1] < 30) e++;
-  if (e - s < 4) continue;
-  for (const side of [1, -1]) scene.add(new THREE.Mesh(ribbon(s, e, side * ROAD_W / 2, side * (ROAD_W / 2 + .7), 0.06, kerbCol), kerbMat));
-}
-// FS cones: blue on the left, yellow on the right, big orange at start/finish
-const coneGeo = new THREE.ConeGeometry(0.17, 0.48, 12); coneGeo.translate(0, 0.24, 0);
-function coneSet(color, offset, every, start = 0) {
-  const ids = []; for (let s = start; s < N; s += every) ids.push(s);
-  const m = new THREE.InstancedMesh(coneGeo, new THREE.MeshStandardMaterial({ color, roughness: .6 }), ids.length);
-  const M = new THREE.Matrix4();
-  ids.forEach((s, k) => { const p = P[s], l = Lft[s]; M.makeTranslation(p.x + l.x * offset, p.y, p.z + l.z * offset); m.setMatrixAt(k, M); });
-  m.castShadow = true; scene.add(m);
-}
-coneSet('#1f5fff', CONE_OFF, 5); coneSet('#ffd21f', -CONE_OFF, 5, 2);
-{ const big = new THREE.ConeGeometry(0.25, 0.75, 14); big.translate(0, .375, 0);
-  for (const o of [CONE_OFF, -CONE_OFF]) for (const d of [-1, 1]) { const m = new THREE.Mesh(big, new THREE.MeshStandardMaterial({ color: '#ff7a00' }));
-    const p = P[0], l = START_L, f = START_F; m.position.set(p.x + l.x * o + f.x * d, p.y, p.z + l.z * o + f.z * d); scene.add(m); } }
-// start/finish line + gantry
-{ const chk = canvasTex(256, 64, (x, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#111' : '#fff'; x.fillRect(i * 16, j * 16, 16, 16); } });
-  // a straight 1 m strip square to START_F, centred on the start point
-  const lg = new THREE.BufferGeometry(), lp = [], y0 = P[0].y + 0.07;
-  for (const df of [-0.5, 0.5]) for (const o of [ROAD_W / 2, -ROAD_W / 2])
-    lp.push(P[0].x + START_L.x * o + START_F.x * df, y0, P[0].z + START_L.z * o + START_F.z * df);
-  lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
-  lg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2));
-  lg.setIndex([0, 1, 2, 1, 3, 2]);
-  const line = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ map: chk, side: THREE.DoubleSide })); scene.add(line);
-  const banner = canvasTex(1024, 128, (x, w, h) => { x.fillStyle = '#0d2a5c'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd21f'; x.fillRect(0, h - 14, w, 14);
-    x.fillStyle = '#fff'; x.font = 'bold 64px system-ui'; x.textAlign = 'center'; x.fillText('ENDURANCE · START / FINISH', w / 2, 82); });
-  const g = new THREE.Group(), post = new THREE.BoxGeometry(.3, 5, .3), pm = new THREE.MeshStandardMaterial({ color: '#d8dbe2' });
-  const span = ROAD_W + 6.5;
-  for (const sx of [-span / 2, span / 2]) { const m = new THREE.Mesh(post, pm); m.position.set(sx, 2.5, 0); m.castShadow = true; g.add(m); }
-  const b = new THREE.Mesh(new THREE.BoxGeometry(span, 1.2, .25), [pm, pm, pm, pm, new THREE.MeshBasicMaterial({ map: banner }), new THREE.MeshBasicMaterial({ map: banner })]);
-  b.position.y = 4.6; g.add(b);
-  // face the banner along the direction of travel (level, ignoring elevation) so the posts straddle the road
-  g.position.copy(P[0]); g.lookAt(P[0].x + START_F.x, P[0].y, P[0].z + START_F.z); scene.add(g); }
-// grandstands along the longest straight + low-poly trees beyond the apron
-{ let bestS = 0, bestLen = 0, s = 0;
-  while (s < N) { if (TK.radius[s] > 150) { let e = s; while (e < N - 1 && TK.radius[e + 1] > 150) e++; if (e - s > bestLen) { bestLen = e - s; bestS = s; } s = e + 1; } else s++; }
-  const standMat = new THREE.MeshStandardMaterial({ color: '#c9ced8' }), seatMat = new THREE.MeshStandardMaterial({ color: '#1d4fa8' });
-  for (let k = 0; k < 3; k++) {
-    const i = bestS + Math.round(bestLen * (0.2 + 0.3 * k)), p = P[i], l = Lft[i];
-    const side = (k % 2 ? 1 : -1), g = new THREE.Group();
-    for (let r = 0; r < 5; r++) { const m = new THREE.Mesh(new THREE.BoxGeometry(22, .8, 1.6), r % 2 ? standMat : seatMat); m.position.set(0, .4 + r * .8, -r * 1.5); m.castShadow = true; g.add(m); }
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(23, .3, 9), standMat); roof.position.set(0, 6.2, -3.5); g.add(roof);
-    const gx = p.x + l.x * side * 16, gz = p.z + l.z * side * 16, gy = groundY(gx, gz);
-    g.position.set(gx, gy, gz); g.lookAt(p.x, gy, p.z); scene.add(g);
-  }
-  const trunk = new THREE.CylinderGeometry(.25, .35, 2.2, 6); trunk.translate(0, 1.1, 0);
-  const crown = new THREE.ConeGeometry(2.2, 5, 7); crown.translate(0, 4.4, 0);
-  const T = 140, tm = new THREE.InstancedMesh(trunk, new THREE.MeshLambertMaterial({ color: '#6b4a2b' }), T), cm = new THREE.InstancedMesh(crown, new THREE.MeshLambertMaterial({ color: '#2f7d3a' }), T);
-  const M = new THREE.Matrix4(), w = (maxX - minX) / 2 + 60, d = (maxZ - minZ) / 2 + 60, ox = (minX + maxX) / 2, oz = (minZ + maxZ) / 2;
-  for (let k = 0; k < T; k++) { const a = Math.random() * Math.PI * 2, rr = 1 + Math.random() * .6;
-    const sc = .7 + Math.random() * .7; M.compose(new THREE.Vector3(ox + Math.cos(a) * w * rr, grass.position.y, oz + Math.sin(a) * d * rr), new THREE.Quaternion(), new THREE.Vector3(sc, sc, sc));
-    tm.setMatrixAt(k, M); cm.setMatrixAt(k, M); }
-  scene.add(tm, cm); }
+// track furniture, ground and venue dressing (all visual only)
+const style = createStyle({ renderer, scene, camera, host },
+  { P, F, Lft, N, TK, ROAD_W, CONE_OFF, START_F, START_L, ribbon, pointAt });
 
 // ---------------- dynamic coast-zone strip: where the ACTIVE car lifts on its current lap ----------------
 const coastMat = new THREE.MeshBasicMaterial({ color: '#2f8bff', transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide });
@@ -323,10 +183,9 @@ function loop() {
   const k = camInit ? 1 - Math.exp(-dt * (camMode === 'chase' ? 5 : 14)) : 1; camInit = true;
   camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
   camera.position.copy(camPos); camera.lookAt(camLook);
-  sun.position.copy(aPose.pos).addScaledVector(SUN_DIR, 70); sun.target.position.copy(aPose.pos);
-  sky.position.copy(camera.position); sky.material.uniforms.time.value += dt;
+  style.update({ camera, focus: aPose.pos, dt, active: aPose, ghost: gPose, camMode, activeCar, ghostCar });
   hud(active, aPose, ghost, gPose);
-  renderer.render(scene, camera);
+  style.render();
 }
 setCam('chase'); loop();
-window.V3D = { setCam, renderer, scene, camera };   // scene/camera exposed for perf + audit tooling
+window.V3D = { setCam, renderer, scene, camera, style };   // scene/camera exposed for perf + audit tooling
