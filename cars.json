@@ -1,0 +1,7 @@
+{
+  "_help": "Each car = one strategy file exposing step(telemetry, track). strategy:null = never lifts (official baseline). The FIRST car is the 3D ghost (baseline); the LAST car is the solid active car and the default ESP32 source. To add the RL car, append it at the end and re-run build_race.py.",
+  "cars": [
+    {"id": "nocue", "name": "Baseline (no cues)", "strategy": null, "color": "#ff6b5a"},
+    {"id": "rule", "name": "Rule-based (stand-in)", "strategy": "strategies/rule_based.py", "color": "#3dd9ff"}
+  ]
+}
