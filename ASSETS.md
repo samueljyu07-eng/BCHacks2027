@@ -11,9 +11,9 @@ Everything below is bundled in `web/` so the page works offline. Licences are as
 | `web/assets/textures/leafy_grass_{diff,nor_gl,rough}_1k.jpg` (grass ground) | https://polyhaven.com/a/leafy_grass | CC0 1.0 |
 
 ## Models (Kenney Racing Kit 2.0, CC0 1.0)
-Source: https://kenney.nl/assets/racing-kit. The licence file in the zip says "Creative Commons Zero, CC0". Each file is the kit's `.glb`, recompressed with `gltf-transform optimize --compress draco` (Draco mesh compression, primitives joined per material). There are no textures to compress to KTX2, because the kit uses flat material colours. 17 files, 243 KB → 65 KB.
+Source: https://kenney.nl/assets/racing-kit. The licence file in the zip says "Creative Commons Zero, CC0". Each file is the kit's `.glb`, recompressed with `gltf-transform optimize --compress draco` (Draco mesh compression, primitives joined per material). Most parts use flat colours. The few embedded images (the grandstand's small colour palette and the kit's fictional "Tankco" sign) are a few KB each and were kept as PNG, because KTX2 encoding needs `toktx`, which isn't installed here and wouldn't save anything meaningful. 10 files kept, 38 KB in total.
 
-`web/assets/models/`: `grandStandCovered`, `tentLong`, `tentRoofDouble`, `fenceStraight`, `pitsGarage`, `pitsOffice`, `bannerTowerRed`, `bannerTowerGreen`, `flagCheckers`, `flagGreen`, `flagRed`, `treeLarge`, `treeSmall`, `lightPostLarge`, `billboard`, `barrierWhite`, `barrierRed` (`.glb`)
+`web/assets/models/`: `bannerTowerGreen`, `bannerTowerRed`, `fenceStraight`, `flagCheckers`, `grandStandCovered`, `lightPostLarge`, `pitsGarage`, `tentLong`, `treeLarge`, `treeSmall` (`.glb`)
 
 ## Libraries (in `web/vendor/`)
 | File | Source | Version | Licence |

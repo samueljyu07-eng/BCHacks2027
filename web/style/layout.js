@@ -30,15 +30,22 @@ export function createLayout(T) {
     return out;
   }
 
-  // venue straight
-  let bestS = 0, bestLen = 0, s = 0;
-  while (s < N) { if (TK.radius[s] > 150) { let e = s; while (e < N - 1 && TK.radius[e + 1] > 150) e++; if (e - s > bestLen) { bestLen = e - s; bestS = s; } s = e + 1; } else s++; }
-  const inVenue = i => i >= bestS && i <= bestS + bestLen;
+  // venue stretch: this circuit is twisty (its longest straight is ~38 m), so pick the 140 m stretch with the
+  // most free room for stands on one side and pits on the other, scored by clearance from every other part of
+  // the lap. side = +1 means stands on the left of travel.
+  const { Lft } = T, LEN = 140, wrapI = i => ((i % N) + N) % N;
+  const freeAt = (i, side, off, r) => { const p = P[wrapI(i)], l = Lft[wrapI(i)]; return nearest(p.x + l.x * side * off, p.z + l.z * side * off, r + 1).d > r; };
+  let bestS = 0, bestSide = 1, bestScore = -1;
+  for (let c = 0; c < N; c += 10) for (const side of [1, -1]) {
+    let score = 0; for (let s = c; s < c + LEN; s += 7) score += freeAt(s, side, 17, 12) + freeAt(s, -side, 19, 14) + 0.5 * freeAt(s, -side, 33, 24);
+    if (score > bestScore) { bestScore = score; bestS = c; bestSide = side; }
+  }
+  const bestLen = LEN, inVenue = i => wrapI(i - bestS) <= bestLen;
 
   const xs = P.map(p => p.x), zs = P.map(p => p.z);
   const bounds = { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
   bounds.cx = (bounds.minX + bounds.maxX) / 2; bounds.cz = (bounds.minZ + bounds.maxZ) / 2;
-  return { nearest, within, venue: { start: bestS, len: bestLen, inVenue }, bounds, baseY: Math.min(...TK.y) - 0.2 };
+  return { nearest, within, venue: { start: bestS, len: bestLen, side: bestSide, inVenue }, bounds, baseY: Math.min(...TK.y) - 0.2 };
 }
 
 // cheap deterministic value noise (for terrain undulation, grass patchiness and scatter)

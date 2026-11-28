@@ -27,7 +27,7 @@ export function createStyle(ctx, T) {
   const venue = createVenue(ctx, T, ground, layout);
   const parts = [env, ground, track, venue];
   return {
-    env, ground, layout,
+    env, ground, layout, venue,
     update(f) { for (const p of parts) p.update(f); },
     render() { ctx.renderer.render(ctx.scene, ctx.camera); },
   };

@@ -47,29 +47,31 @@ export function loadKenney(name) {
       const groups = o.geometry.groups.length ? o.geometry.groups : [{ start: 0, count: flat.attributes.position.count, materialIndex: 0 }];
       for (const gr of groups) {
         const m = mats[gr.materialIndex] || mats[0];
-        const key = m.color ? m.color.getHexString() : m.name;
+        const key = m.name + '|' + (m.map ? m.map.uuid : '');
         const geo = new THREE.BufferGeometry();                  // just this group's triangles
-        for (const an of ['position', 'normal']) { const a = flat.attributes[an]; if (!a) continue;
-          geo.setAttribute(an, new THREE.BufferAttribute(a.array.slice(gr.start * 3, (gr.start + gr.count) * 3), 3)); }
+        for (const [an, size] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = flat.attributes[an]; if (!a) continue;
+          geo.setAttribute(an, new THREE.BufferAttribute(new Float32Array(a.array.slice(gr.start * size, (gr.start + gr.count) * size)), size)); }
         geo.applyMatrix4(o.matrixWorld);
-        if (!byMat.has(key)) byMat.set(key, { geos: [], color: m.color ? m.color.clone() : new THREE.Color('#888'), name: m.name });
+        if (!byMat.has(key)) byMat.set(key, { geos: [], color: m.color ? m.color.clone() : new THREE.Color('#888'), name: m.name, map: m.map || null });
         byMat.get(key).geos.push(geo);
       }
     });
-    return [...byMat.values()].map(({ geos, color, name }) => ({ name, color,
-      geometry: mergeSimple(geos),
-      material: new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.0, name }) }));
+    const parts = [...byMat.values()].map(({ geos, color, name, map }) => ({ name, color, map, geometry: mergeSimple(geos, !!map) }));
+    // recentre: x/z centred on the footprint, y = 0 at the base (Kenney pivots sit on tile corners)
+    const box = new THREE.Box3(); parts.forEach(p => box.union(p.geometry.boundingBox));
+    const c = box.getCenter(new THREE.Vector3());
+    parts.forEach(p => { p.geometry.translate(-c.x, -box.min.y, -c.z); p.geometry.computeBoundingBox(); p.geometry.computeBoundingSphere(); });
+    return { parts, size: box.getSize(new THREE.Vector3()) };
   }));
   return modelCache.get(name);
 }
-function mergeSimple(geos) {                 // non-indexed position/normal merge (all Kenney parts share layout)
-  const names = ['position', 'normal'];
+function mergeSimple(geos, withUv) {         // non-indexed merge of position/normal(/uv)
   const out = new THREE.BufferGeometry();
-  for (const n of names) {
-    const total = geos.reduce((s, g) => s + (g.attributes[n] ? g.attributes[n].count * 3 : 0), 0);
+  for (const [n, size] of [['position', 3], ['normal', 3], ...(withUv ? [['uv', 2]] : [])]) {
+    const total = geos.reduce((s, g) => s + (g.attributes[n] ? g.attributes[n].count * size : 0), 0);
     const arr = new Float32Array(total); let off = 0;
-    for (const g of geos) { const a = g.attributes[n]; if (!a) continue; for (let i = 0; i < a.count; i++) { arr[off++] = a.getX(i); arr[off++] = a.getY(i); arr[off++] = a.getZ(i); } }
-    out.setAttribute(n, new THREE.BufferAttribute(arr, 3));
+    for (const g of geos) { const a = g.attributes[n]; if (!a) continue; arr.set(a.array, off); off += a.array.length; }
+    out.setAttribute(n, new THREE.BufferAttribute(arr, size));
   }
   out.computeBoundingSphere(); out.computeBoundingBox(); return out;
 }
