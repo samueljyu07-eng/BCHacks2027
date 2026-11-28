@@ -329,4 +329,4 @@ function loop() {
   renderer.render(scene, camera);
 }
 setCam('chase'); loop();
-window.V3D = { setCam, renderer };
+window.V3D = { setCam, renderer, scene, camera };   // scene/camera exposed for perf + audit tooling
