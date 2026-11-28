@@ -9,6 +9,7 @@ import { createEnvironment } from './environment.js';
 import { createGround } from './ground.js';
 import { createTrackDecor } from './trackDecor.js';
 import { createVenue } from './venue.js';
+import { createLayout } from './layout.js';
 
 export function configureRenderer(renderer) {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -20,12 +21,13 @@ export function configureRenderer(renderer) {
 
 export function createStyle(ctx, T) {
   const env = createEnvironment(ctx);
-  const ground = createGround(ctx, T);
+  const layout = createLayout(T);
+  const ground = createGround(ctx, T, layout);
   const track = createTrackDecor(ctx, T, ground);
-  const venue = createVenue(ctx, T, ground);
+  const venue = createVenue(ctx, T, ground, layout);
   const parts = [env, ground, track, venue];
   return {
-    env, ground,
+    env, ground, layout,
     update(f) { for (const p of parts) p.update(f); },
     render() { ctx.renderer.render(ctx.scene, ctx.camera); },
   };

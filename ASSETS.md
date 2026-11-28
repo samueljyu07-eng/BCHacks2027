@@ -1,0 +1,29 @@
+# Third-party assets and libraries
+
+Everything below is bundled in `web/` so the page works offline. Licences are as published by each source. The two libraries that aren't CC0 or MIT are listed under **Licence notes**.
+
+## Textures and HDRI (Poly Haven, CC0 1.0)
+| File(s) | Source | Licence |
+|---|---|---|
+| `web/assets/hdri/kloofendal_43d_clear_puresky_1k.hdr` | https://polyhaven.com/a/kloofendal_43d_clear_puresky | CC0 1.0 |
+| `web/assets/textures/asphalt_track_{diff,nor_gl,rough}_1k.jpg` (racing surface) | https://polyhaven.com/a/asphalt_track | CC0 1.0 |
+| `web/assets/textures/asphalt_pit_lane_{diff,nor_gl,rough}_1k.jpg` (paddock / run-off) | https://polyhaven.com/a/asphalt_pit_lane | CC0 1.0 |
+| `web/assets/textures/leafy_grass_{diff,nor_gl,rough}_1k.jpg` (grass ground) | https://polyhaven.com/a/leafy_grass | CC0 1.0 |
+
+## Models (Kenney Racing Kit 2.0, CC0 1.0)
+Source: https://kenney.nl/assets/racing-kit. The licence file in the zip says "Creative Commons Zero, CC0". Each file is the kit's `.glb`, recompressed with `gltf-transform optimize --compress draco` (Draco mesh compression, primitives joined per material). There are no textures to compress to KTX2, because the kit uses flat material colours. 17 files, 243 KB → 65 KB.
+
+`web/assets/models/`: `grandStandCovered`, `tentLong`, `tentRoofDouble`, `fenceStraight`, `pitsGarage`, `pitsOffice`, `bannerTowerRed`, `bannerTowerGreen`, `flagCheckers`, `flagGreen`, `flagRed`, `treeLarge`, `treeSmall`, `lightPostLarge`, `billboard`, `barrierWhite`, `barrierRed` (`.glb`)
+
+## Libraries (in `web/vendor/`)
+| File | Source | Version | Licence |
+|---|---|---|---|
+| `three.module.js`, `three.core.js`, `jsm/**` (GLTFLoader, DRACOLoader, HDRLoader, Sky, Pass, BufferGeometryUtils, SkeletonUtils, Draco decoder) | https://github.com/mrdoob/three.js (via cdn.jsdelivr.net/npm/three@0.187.0) | r187 | MIT (`vendor/THREE_LICENSE`) |
+| `jsm/libs/draco/gltf/*` (Draco decoder, shipped inside three.js) | https://github.com/google/draco | — | Apache-2.0 |
+| `postprocessing.js` | https://github.com/pmndrs/postprocessing (cdn.jsdelivr.net/npm/postprocessing@6.39.6/build/index.js) | 6.39.6 | **zlib** (`vendor/POSTPROCESSING_LICENSE`) |
+| `n8ao.js` | https://github.com/N8python/n8ao (cdn.jsdelivr.net/npm/n8ao@2.1.0/dist/N8AO.js) | 2.1.0 | CC0 1.0 (`vendor/N8AO_LICENSE`; npm metadata says ISC) |
+
+## Licence notes
+- **postprocessing (zlib).** You asked for it by name, but zlib isn't CC0 or MIT. It's a permissive licence with no attribution needed in binaries. Its only requirements are that you keep the notice in the source and don't misrepresent who wrote it.
+- **Draco decoder (Apache-2.0).** It ships inside three.js's examples and is needed to load the Draco-compressed models.
+- **Reference code.** `_reference/folio-2025` (Bruno Simon, MIT) was read for techniques only. Nothing from it is imported or copied, and it's git-ignored.

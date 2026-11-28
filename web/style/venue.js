@@ -19,7 +19,7 @@ export function createVenue({ scene }, T, ground) {
   const TN = 140, tm = new THREE.InstancedMesh(trunk, new THREE.MeshLambertMaterial({ color: '#6b4a2b' }), TN), cm = new THREE.InstancedMesh(crown, new THREE.MeshLambertMaterial({ color: '#2f7d3a' }), TN);
   const M = new THREE.Matrix4(), w = (maxX - minX) / 2 + 60, d = (maxZ - minZ) / 2 + 60, ox = (minX + maxX) / 2, oz = (minZ + maxZ) / 2;
   for (let k = 0; k < TN; k++) { const a = Math.random() * Math.PI * 2, rr = 1 + Math.random() * .6;
-    const sc = .7 + Math.random() * .7; M.compose(new THREE.Vector3(ox + Math.cos(a) * w * rr, ground.baseY, oz + Math.sin(a) * d * rr), new THREE.Quaternion(), new THREE.Vector3(sc, sc, sc));
+    const sc = .7 + Math.random() * .7; M.compose((() => { const x = ox + Math.cos(a) * w * rr, z = oz + Math.sin(a) * d * rr; return new THREE.Vector3(x, groundY(x, z), z); })(), new THREE.Quaternion(), new THREE.Vector3(sc, sc, sc));
     tm.setMatrixAt(k, M); cm.setMatrixAt(k, M); }
   scene.add(tm, cm);
   return { update() {} };

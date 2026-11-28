@@ -5,7 +5,7 @@ export const PAL = {
   // sky / light: a sunny late-afternoon at a European circuit
   sun: '#fff1d6', hemiSky: '#cfe4ff', hemiGround: '#6b6a4a', fog: '#cfdbe4',
   // ground
-  trackTint: '#ffffff', paddockTint: '#c4c6ca', grass: '#5d8a3a', grassDry: '#8a9a4a', grassTip: '#a9c463', grassBase: '#2f4a1e',
+  trackTint: '#ffffff', paddockTint: '#d2cfc8', grass: '#5d8a3a', grassDry: '#8a9a4a', grassTip: '#86a64c', grassBase: '#34501f',
   // track furniture
   line: '#f4f4f0', kerbRed: '#d8231b', kerbWhite: '#f2f2ee', rubber: '#000000',
   coneBlue: '#1f5fff', coneYellow: '#ffd21f', coneOrange: '#ff7a00', coneBand: '#f6f6f6',
