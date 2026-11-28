@@ -12,7 +12,7 @@ const STD = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, rough
 // Kenney material name → venue palette
 function recolour(part, teamColour) {
   const n = part.name;
-  if (part.map && /Palette/.test(n)) return STD('#ffffff', { map: part.map, roughness: 0.65 });
+  if (part.map && /Palette/.test(n)) return STD('#cfc9be', { map: part.map, roughness: 0.75 });   // stands: palette × warm concrete (white backs glared)
   if (n === 'grey') return STD(PAL.steel, { roughness: 0.45, metalness: 0.35 });
   if (n === 'red') return STD(teamColour || PAL.seatRed, { roughness: 0.6 });
   if (n === 'grass') return STD(PAL.leaf[1], { roughness: 0.85 });
@@ -22,7 +22,7 @@ function recolour(part, teamColour) {
   if (n === 'net') return STD(PAL.fence, { roughness: 0.6, metalness: 0.4, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
   if (n === 'pylon') return STD('#ffb000', { roughness: 0.5 });
   if (part.map) return STD('#ffffff', { map: part.map });
-  return STD(n === '_defaultMat' ? PAL.tentWhite : part.color, { roughness: 0.6 });
+  return STD(n === '_defaultMat' ? PAL.concrete : part.color, { roughness: 0.75 });
 }
 
 export function createVenue(ctx, T, ground, L) {
@@ -59,7 +59,7 @@ export function createVenue(ctx, T, ground, L) {
   // grandstands: three blocks of covered tiered stands (8 m modules), facing the track, team-colour banners on the rail
   const stands = [], banners = [];
   for (let s = s0 + 8; s < s1 - 8; s += 9) { const blk = Math.floor((s - s0) / 40); if (((s - s0) % 40) > 30) continue;
-    const a = at(s, 1, 17); if (!clear(a.pos, 12)) continue; stands.push({ pos: a.pos, yaw: a.toTrack, scale: 8 });
+    const a = at(s, 1, 17); if (!clear(a.pos, 12)) continue; stands.push({ pos: a.pos, yaw: a.toTrack, scale: 7 });
     const b = at(s, 1, 12.6); banners.push({ pos: b.pos, yaw: b.toTrack, team: PAL.teams[(blk * 3 + stands.length) % PAL.teams.length] }); }
   place('grandStandCovered', stands, { face: 0 });
 
@@ -72,7 +72,7 @@ export function createVenue(ctx, T, ground, L) {
   const tents = [], garages = [];
   for (let s = s0 + 4, k = 0; s < s1 - 4; s += 11, k++) {
     const a = at(s, -1, 19); if (clear(a.pos, 15)) tents.push({ pos: a.pos, yaw: a.toTrack, scale: 5, team: PAL.teams[k % PAL.teams.length] });
-    const g = at(s, -1, 33); if (k % 2 === 0 && clear(g.pos, 26)) garages.push({ pos: g.pos, yaw: g.toTrack, scale: 9 }); }
+    const g = at(s, -1, 33); if (k % 2 === 0 && clear(g.pos, 26)) garages.push({ pos: g.pos, yaw: g.toTrack, scale: 7 }); }
   place('tentLong', tents, { team: true });
   place('pitsGarage', garages, { team: false });
 

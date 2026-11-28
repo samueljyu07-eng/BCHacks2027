@@ -39,3 +39,40 @@
 | Draw calls | 91 |
 | Triangles | 477k (mostly the two EV1 models and their shadow pass) |
 | Shader programs | 28 |
+
+---
+
+# Step 6: performance pass (after the restyle)
+
+## How these were measured
+- **Machine:** headless Chrome with the Metal GPU on an Apple **M5**, via `tools/shoot.mjs` with `PERF=…`. I had no M1 to test on.
+- **View:** race time 1:35 in chase cam, looking down the venue stretch (stands, pits, forest belts), which is the heaviest view.
+- **Two numbers per row:**
+  - **fps:** real `requestAnimationFrame` rate. It's capped at the 60 Hz display, so it only shows whether a frame was dropped.
+  - **GPU ms per frame:** `__dev.bench()` renders a full frame (shadows, scene, AO, bloom/tone/vignette, SMAA) and waits for the GPU with `gl.finish()` each time. This shows the headroom below the 60 fps cap.
+- **Draw calls and triangles:** counted over every render pass in one frame, including the shadow map and post passes.
+
+| | Canvas | fps (vsync) | GPU ms / frame | Draw calls / frame | Triangles / frame |
+|---|---|---|---|---|---|
+| **Before** (baseline commit) | 1402×560 and 2804×1120 | 60 | ~0.3 * | 100 | 478k |
+| **After, High** | 1402×560 (1080p window, DPR 1) | 60 | 2.6 | 222 | 1.31M |
+| **After, High** | 2804×1120 (DPR 2, 1.5× the pixels of a 1080p frame) | 60 | 7.7 | 222 | 1.31M |
+| **After, Low** | 1402×560 (Low forces DPR 1) | 60 | 0.3 | 135 | 661k |
+
+\* The baseline drew straight to the canvas, and ANGLE/Metal may not fully block on `gl.finish()` for the default framebuffer, so its ms figure is probably an underestimate. Treat it as "very cheap", not as an exact number.
+
+## What I changed for performance
+- **Cones:** cut from 952 to about 240 triangles each. There are about 400 of them and they're drawn twice (colour pass and shadow pass), so this saved roughly 1.2M triangles per frame.
+- **Instancing:** every repeated prop (cones, blobs, stands, tents, fences, towers, trees) is one draw call per material.
+- **Tree LOD:** about 2,600 trees in total. Kenney trees are used within 150 m and a single-draw low-poly cone beyond that, re-split only after 25 m of camera travel.
+- **AO cost:** N8AO runs at half resolution with depth-aware upsampling.
+- **Shadows:** one 2048² shadow map in a tight ±16 m box around the car.
+- **Grass:** about 102k blades in one draw call, built in the vertex shader. Nothing is rebuilt on the CPU.
+
+## Low / High toggle
+A **Quality** select sits next to the Active/Ghost pickers. The choice is remembered per browser.
+- **High:** grass blades, N8AO, sun shadows, and DPR up to 2.
+- **Low:** no grass blades, no AO, no shadows, and DPR 1.
+
+## M1 at 1080p: not measured
+I had no M1 to test on, so this is an estimate, not a measurement. A 1080p window gives the 3D canvas about 1402×560 px, because the side panel takes the rest. That frame costs 2.6 ms on the M5. An M1's GPU is roughly 2–3× slower, which puts it at about 5–8 ms, well inside the 16.7 ms budget. If the 3D view were made full-screen at 1080p (2.07 MP), High would land at about 15–20 ms on an M1, which is borderline, and Low would be the fallback. To check on the real machine, run `PERF=high,low node tools/shoot.mjs out.png 95` there, or open the page and run `await __dev.bench()` in the console after loading `/style/devtools.js`.

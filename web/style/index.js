@@ -11,6 +11,7 @@ import { createTrackDecor } from './trackDecor.js';
 import { createVenue } from './venue.js';
 import { createLayout } from './layout.js';
 import { createPost } from './post.js';
+import { createQualityToggle } from './quality.js';
 
 export function createRenderer() {
   // antialias off + no stencil: the EffectComposer renders to its own buffers and SMAA does the AA
@@ -31,9 +32,10 @@ export function createStyle(ctx, T) {
   const venue = createVenue(ctx, T, ground, layout);
   const parts = [env, ground, track, venue];
   const post = createPost(ctx);
+  const quality = createQualityToggle(ctx, { env, ground, post });
   let lastDt = 1 / 60;
   return {
-    env, ground, layout, venue, post,
+    env, ground, layout, venue, post, quality,
     update(f) { lastDt = f.dt; for (const p of parts) p.update(f); },
     render() { post.render(lastDt); },
   };

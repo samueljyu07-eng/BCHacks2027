@@ -23,6 +23,19 @@ window.__dev = {
     return { fps: +(frames / (ms / 1000)).toFixed(1), worstFrameMs: +worst.toFixed(1), drawCalls: calls, triangles: tris,
       meshes, programs: renderer.info.programs?.length, canvas: `${c.width}x${c.height}` };
   },
+  // GPU-synced cost of one full frame (scene + shadows + post), independent of the 60 Hz vsync cap
+  bench(n = 120) {
+    const { renderer, scene, camera, style } = window.V3D, gl = renderer.getContext();
+    const frame = () => (style ? style.render() : renderer.render(scene, camera));
+    for (let i = 0; i < 10; i++) frame(); gl.finish();
+    const t0 = performance.now(); for (let i = 0; i < n; i++) { frame(); gl.finish(); }
+    const ms = (performance.now() - t0) / n;
+    // count every pass of one frame (the composer renders several times; info normally resets per render call)
+    renderer.info.autoReset = false; renderer.info.reset(); frame(); const calls = renderer.info.render.calls, tris = renderer.info.render.triangles;
+    renderer.info.autoReset = true;
+    return { msPerFrame: +ms.toFixed(2), maxFps: Math.round(1000 / ms), drawCallsPerFrame: calls, trianglesPerFrame: tris };
+  },
+  async quality(level) { const s = document.getElementById('pickQuality'); if (!s) return 'n/a'; s.value = level; s.onchange(); await new Promise(r => setTimeout(r, 600)); return level; },
 };
 function parseRaceTime() {
   const m = document.body.innerText.match(/Race time (\d+):(\d+(?:\.\d+)?)/); return m ? +m[1] * 60 + +m[2] : 0;

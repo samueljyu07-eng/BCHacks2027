@@ -32,12 +32,13 @@ export function createPost({ renderer, scene, camera }) {
   const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
   composer.addPass(new EffectPass(camera, smaa));
 
-  let lastW = 0, lastH = 0; const v = new THREE.Vector2();
+  let lastKey = ''; const v = new THREE.Vector2();
   return {
     composer, ao, bloom,
     render(dt) {
-      renderer.getSize(v);                                   // follow view3d's ResizeObserver without touching it
-      if (v.x !== lastW || v.y !== lastH) { lastW = v.x; lastH = v.y; composer.setSize(v.x, v.y, false); }
+      renderer.getSize(v);                                   // follow view3d's ResizeObserver (and pixel-ratio changes)
+      const key = `${v.x}x${v.y}@${renderer.getPixelRatio()}`;
+      if (key !== lastKey) { lastKey = key; composer.setSize(v.x, v.y, false); }
       composer.render(dt);
     },
     setAO(on) { ao.enabled = on; },

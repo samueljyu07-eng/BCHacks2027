@@ -10,7 +10,7 @@ import { join } from 'node:path';
 const [out = 'shot.png', t = '68.1', url = 'http://localhost:8001/', cam = 'chase', extra = ''] = process.argv.slice(2);
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const port = 9300 + Math.floor(Math.random() * 500);
-const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, '--window-size=1920,1080', '--hide-scrollbars',
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, '--window-size=1920,1080', `--force-device-scale-factor=${process.env.DSF || 1}`, '--hide-scrollbars',
   '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--no-first-run', '--no-default-browser-check',
   `--user-data-dir=${mkdtempSync(join(tmpdir(), 'shoot-'))}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -27,7 +27,7 @@ try {
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   const evaluate = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
     if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails)); return r.result?.result?.value; };
-  await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: +(process.env.DSF || 1), mobile: false });
   await send('Runtime.enable'); await send('Page.enable'); await send('Page.navigate', { url }); await sleep(6000);
   await evaluate(`(async () => { await import('/style/devtools.js'); await new Promise(r => setTimeout(r, 1500));
     V3D.setCam(${JSON.stringify(cam)}); await __dev.seek(${+t}); ${extra}; await new Promise(r => setTimeout(r, 2500)); })()`);
@@ -35,7 +35,9 @@ try {
     return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }; })()`);
   const shot = await send('Page.captureScreenshot', { format: 'png', clip: { ...rect, scale: 1 }, captureBeyondViewport: true });
   writeFileSync(out, Buffer.from(shot.result.data, 'base64')); console.log('wrote', out, rect);
-  if (process.env.PERF) console.log('perf', JSON.stringify(await evaluate('__dev.measure(3000)')));
+  if (process.env.PERF) for (const q of (process.env.PERF === '1' ? ['current'] : process.env.PERF.split(','))) {
+    if (q !== 'current') await evaluate(`__dev.quality('${q}')`);
+    console.log('perf', q, JSON.stringify(await evaluate('__dev.measure(3000)')), JSON.stringify(await evaluate('__dev.bench(120)'))); }
   console.log(errors.length ? 'console errors:\n' + [...new Set(errors)].join('\n---\n') : 'no console errors');
   ws.close();
 } finally { chrome.kill(); }

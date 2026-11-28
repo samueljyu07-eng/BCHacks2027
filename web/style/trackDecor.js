@@ -79,12 +79,13 @@ export function createTrackDecor({ scene }, T) {
 
   // ---- cones: lathe profile (rounded tip, flared foot) with a separate reflective band group
   const coneGeo = (r, h) => {
-    const prof = (a, b) => { const pts = []; for (let k = 0; k <= 8; k++) { const t = a + (b - a) * k / 8, y = t * h;
+    const prof = (a, b, steps = 3) => { const pts = []; for (let k = 0; k <= steps; k++) { const t = a + (b - a) * k / steps, y = t * h;
       const rr = r * (1 - t) * (t < 0.04 ? 1.18 : 1) + 0.012; pts.push(new THREE.Vector2(Math.max(rr, 0.001), y)); } return pts; };
     const tipPts = prof(0.62, 0.97); tipPts.push(new THREE.Vector2(0.018, h * 0.985), new THREE.Vector2(0.001, h));
     const clean = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };   // position + normal only
-    const lower = clean(new THREE.LatheGeometry(prof(0, 0.42), 18)), bandG = clean(new THREE.LatheGeometry(prof(0.42, 0.62), 18));
-    const tip = clean(new THREE.LatheGeometry(tipPts, 18));
+    // 10 sides, few rings: ~240 triangles per cone (400 cones are drawn twice: colour + shadow pass)
+    const lower = clean(new THREE.LatheGeometry(prof(0, 0.42), 10)), bandG = clean(new THREE.LatheGeometry(prof(0.42, 0.62, 1), 10));
+    const tip = clean(new THREE.LatheGeometry(tipPts, 10));
     const foot = new THREE.CylinderGeometry(r * 1.25, r * 1.3, 0.025, 4); foot.rotateY(Math.PI / 4); foot.translate(0, 0.0125, 0);
     // groups: 0 = coloured body, 1 = reflective band, 2 = black rubber foot
     return mergeGeometries([mergeGeometries([lower, tip]), bandG, clean(foot)], true);
