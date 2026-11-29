@@ -44,6 +44,7 @@
 
   /* ---- surfaces ---- */
   --glass:        rgba(255, 255, 255, 0.04);
+  --glass-card:   rgba(255, 255, 255, 0.045);   /* page cards: no backdrop blur (the 3D card re-blurred every frame) */
   --glass-strong: rgba(14, 16, 20, 0.55);   /* panels over the bright 3D view need a darker base to stay legible */
   --glass-blur:   18px;
   --glass-map:    rgba(11, 12, 14, 0.74);   /* minimap: opaque enough that 3D props never read through it */
@@ -75,7 +76,7 @@
   --hemi-ground:  #3a3f45;
   --scene-sat:    0.28;       /* how much colour survives the scene grade (0 = greyscale) */
   --car-sat:      0.85;       /* the car keeps most of its own colour */
-  --brake-glow:   1.45;       /* modest HDR boost: higher values hue-shift red toward orange under ACES */        /* emissive multiplier so braking zones are the brightest thing in frame */
+  --brake-glow:   12;         /* HDR boost on the RED channel only: blooms, and stays red (not orange) under ACES */        /* emissive multiplier so braking zones are the brightest thing in frame */
   --grain:        0.03;
 
   /* ---- 3D materials (base colours; the GRADE_SAT shader define then pulls most of them toward grey) ---- */

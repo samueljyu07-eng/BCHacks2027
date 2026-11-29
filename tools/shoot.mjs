@@ -37,7 +37,7 @@ try {
   writeFileSync(out, Buffer.from(shot.result.data, 'base64')); console.log('wrote', out, rect);
   if (process.env.PERF) for (const q of (process.env.PERF === '1' ? ['current'] : process.env.PERF.split(','))) {
     if (q !== 'current') await evaluate(`__dev.quality('${q}')`);
-    console.log('perf', q, JSON.stringify(await evaluate('__dev.measure(3000)')), JSON.stringify(await evaluate('__dev.bench(120)'))); }
+    console.log('perf', q, JSON.stringify(await evaluate('__dev.measure(3000)')), JSON.stringify(await evaluate('__dev.bench(120)')), 'noPost', JSON.stringify(await evaluate('__dev.bench(120, { post: false })'))); }
   console.log(errors.length ? 'console errors:\n' + [...new Set(errors)].join('\n---\n') : 'no console errors');
   ws.close();
 } finally { chrome.kill(); }

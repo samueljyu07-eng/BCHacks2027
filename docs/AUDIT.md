@@ -76,3 +76,21 @@ A **Quality** select sits next to the Active/Ghost pickers. The choice is rememb
 
 ## M1 at 1080p: not measured
 I had no M1 to test on, so this is an estimate, not a measurement. A 1080p window gives the 3D canvas about 1402×560 px, because the side panel takes the rest. That frame costs 2.6 ms on the M5. An M1's GPU is roughly 2–3× slower, which puts it at about 5–8 ms, well inside the 16.7 ms budget. If the 3D view were made full-screen at 1080p (2.07 MP), High would land at about 15–20 ms on an M1, which is borderline, and Low would be the fallback. To check on the real machine, run `PERF=high,low node tools/shoot.mjs out.png 95` there, or open the page and run `await __dev.bench()` in the console after loading `/style/devtools.js`.
+
+---
+
+# METAMUSIC theme: post-processing cost
+
+These were measured with headless Chrome (Metal GPU, Apple M5), using `PERF=high,low node tools/shoot.mjs …` at race time 1:35 in chase cam. The in-app browser tab was still rendering the page in the background during all of these runs, so absolute numbers are lower than the ones earlier in this file. Compare within the tables below, not against the earlier tables.
+
+**Post on vs off** means a full composer frame vs a plain `renderer.render()`. The "off" figure is probably an underestimate, for the `gl.finish` reason given earlier.
+
+| 1080p window, 3D canvas 1400×560 (DPR 1) | fps (vsync) | GPU ms/frame, post on | GPU ms/frame, post off | Post cost |
+|---|---|---|---|---|
+| High (N8AO + bloom + ACES + grade + vignette + SMAA + grain) | 60.7 | 2.49 | 0.54 | ≈ 2.0 ms |
+| Low (no AO; bloom, tone, grade, vignette, SMAA, grain still on) | 60.7 | 0.44 | 0.40 | ≈ 0.05 ms |
+
+- **Where the time goes:** almost all of the post cost is N8AO. Bloom, ACES, the grade, the vignette, SMAA and grain together cost under 0.1 ms.
+- **Theme vs before, at DPR 2 (2800×1120 canvas), same conditions:** this theme measured 12.7 ms per frame and the pre-theme commit 3982f74 measured 13.5 ms. The theme itself adds no measurable GPU cost.
+- **Backdrop blur:** `backdrop-filter` on the card that holds the 3D canvas cost about 6 fps at DPR 2, because Chrome re-blurs it every frame while the canvas changes. Page cards now use a plain glass fill. Only the small overlays keep their blur.
+- **M1 at 1080p:** still not measured on an M1. At a 1080p window the 3D canvas is 1400×560, which costs 2.5 ms here, so it's comfortably under budget. On a Retina screen (DPR 2, 3.1 MP), High was below 60 fps even on this M5 while it was busy. Use **Low**, or cap the pixel ratio, there.

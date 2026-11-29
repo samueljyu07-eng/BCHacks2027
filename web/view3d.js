@@ -52,7 +52,8 @@ function ribbon(from, to, off0, off1, yLift, colorFn) { // strip between lateral
 }
 // braking zones: red painted boards across the road (static, from track.csv)
 // HDR red (> 1) so the bloom pass makes braking zones the brightest thing in frame
-const brakeMat = new THREE.MeshBasicMaterial({ color: tokenColor('brake').multiplyScalar(tokenNum('brake-glow')), transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide });
+const brakeCol = tokenColor('brake'); brakeCol.r *= tokenNum('brake-glow');
+const brakeMat = new THREE.MeshBasicMaterial({ color: brakeCol, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide });
 brakeMat.userData.grade = 'none';
 for (let s = 0; s < N; s++) if (TK.brake[s] && !TK.brake[(s - 1 + N) % N]) {
   let e = s; while (TK.brake[(e + 1) % N] && e - s < 200) e++;

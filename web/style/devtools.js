@@ -24,9 +24,9 @@ window.__dev = {
       meshes, programs: renderer.info.programs?.length, canvas: `${c.width}x${c.height}` };
   },
   // GPU-synced cost of one full frame (scene + shadows + post), independent of the 60 Hz vsync cap
-  bench(n = 120) {
+  bench(n = 120, { post = true } = {}) {
     const { renderer, scene, camera, style } = window.V3D, gl = renderer.getContext();
-    const frame = () => (style ? style.render() : renderer.render(scene, camera));
+    const frame = () => (style && post ? style.render() : renderer.render(scene, camera));
     for (let i = 0; i < 10; i++) frame(); gl.finish();
     const t0 = performance.now(); for (let i = 0; i < n; i++) { frame(); gl.finish(); }
     const ms = (performance.now() - t0) / n;

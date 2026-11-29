@@ -1,11 +1,14 @@
-// Step 5: post-processing (pmndrs postprocessing + N8AO).
+// Post-processing (pmndrs postprocessing + N8AO), graded to the theme:
 //   RenderPass → N8AO (ambient occlusion, metre-scale radius for an FS car / cones) →
-//   EffectPass(bloom on HDR highlights only, ACES tone mapping, light contrast/saturation grade, vignette) → EffectPass(SMAA on the LDR image)
-// The renderer draws into a half-float buffer, so emissives (timing-tower LEDs, cone bands) and the sun-lit sky
-// keep values above 1 for the bloom threshold; everything else stays below it and doesn't glow.
+//   EffectPass(bloom on the red braking zones only, ACES tone mapping, low-saturation grade, slight vignette) →
+//   EffectPass(SMAA, then ~3% film grain on top)
+// Bloom threshold is 1.0 in the half-float buffer. Nothing in the overcast scene gets there except the braking strips,
+// whose red channel alone is boosted (view3d.js, token --brake-glow): luminance > 1 so they bloom, while green/blue stay
+// low so ACES keeps them red instead of shifting them orange. (SelectiveBloomEffect was tried: it left white silhouettes.)
 import * as THREE from 'three';
-import { EffectComposer, RenderPass, EffectPass, SMAAEffect, SMAAPreset, BloomEffect, VignetteEffect,
+import { EffectComposer, RenderPass, EffectPass, SMAAEffect, SMAAPreset, BloomEffect, VignetteEffect, NoiseEffect, BlendFunction,
   ToneMappingEffect, ToneMappingMode, BrightnessContrastEffect, HueSaturationEffect } from 'postprocessing';
+import { tokenNum } from './tokens.js';
 import { N8AOPostPass } from 'n8ao';
 
 export function createPost({ renderer, scene, camera }) {
@@ -23,14 +26,16 @@ export function createPost({ renderer, scene, camera }) {
   });
   composer.addPass(ao);
 
-  const bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.0, luminanceSmoothing: 0.25, intensity: 0.55, radius: 0.7 });
-  // ACES over AgX: AgX read flat and hazy on this bright, low-contrast venue; ACES keeps the asphalt dark and the sky blue
+  const bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.0, luminanceSmoothing: 0.1, intensity: 0.9, radius: 0.6 });
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-  const grade = [new BrightnessContrastEffect({ contrast: 0.08 }), new HueSaturationEffect({ saturation: 0.12 })];
-  const vignette = new VignetteEffect({ offset: 0.32, darkness: 0.42 });
+  // no negative brightness offset: values below 0 turn into NaN (white) in the sRGB step
+  const grade = [new BrightnessContrastEffect({ contrast: 0.06 }), new HueSaturationEffect({ saturation: -0.05 })];
+  const vignette = new VignetteEffect({ offset: 0.3, darkness: 0.5 });
   composer.addPass(new EffectPass(camera, bloom, tone, ...grade, vignette));
   const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
-  composer.addPass(new EffectPass(camera, smaa));
+  const grain = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });
+  grain.blendMode.opacity.value = tokenNum('grain') * 4;   // overlay at 12% ≈ ±3% brightness grain
+  composer.addPass(new EffectPass(camera, smaa, grain));
 
   let lastKey = ''; const v = new THREE.Vector2();
   return {
@@ -42,5 +47,6 @@ export function createPost({ renderer, scene, camera }) {
       composer.render(dt);
     },
     setAO(on) { ao.enabled = on; },
+    renderPlain() { renderer.render(scene, camera); },   // for measuring the cost of the post chain
   };
 }
