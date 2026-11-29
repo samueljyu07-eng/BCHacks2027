@@ -44,7 +44,7 @@ td:nth-child(2),th:nth-child(2){text-align:left;font-family:var(--font-ui)}
 .res{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.res div{font-size:12px;color:var(--mut)}.res b{font:400 13px var(--font-display);color:var(--ink)}
 code{font-family:var(--font-display);font-size:11px;color:var(--ink-2)}
 #view3d{position:relative;height:560px;border-radius:var(--radius);overflow:hidden;background:var(--bg-2)}
-#trackCv{position:absolute;right:10px;bottom:10px;width:250px;background:rgba(13,16,22,.78);border-radius:8px;border:1px solid #262b36}
+#trackCv{position:absolute;right:10px;bottom:10px;width:250px;background:var(--glass-map);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border-radius:var(--radius);border:1px solid var(--hairline)}
 #v3dLoading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink);font:400 13px var(--font-display);letter-spacing:.06em;pointer-events:none}
 #hud{position:absolute;left:10px;top:10px;background:var(--glass-strong);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));
   border:1px solid var(--hairline);border-radius:var(--radius);padding:var(--sp-3) var(--sp-4);min-width:300px}
@@ -140,6 +140,8 @@ const R = window.RACE, L = R.lapLength;
 const $ = id => document.getElementById(id);
 const TK = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();   // design tokens (style/tokens.css)
 const carMeta = Object.fromEntries(R.cars.map(c => [c.id, c]));
+// display tone per car (greyscale): the newest car (last in cars.json, the default active car) is white
+const carTone = id => { const tones = TK('car-tones').split(',').map(s => s.trim()); return tones[(R.cars.length - 1 - R.cars.findIndex(c => c.id === id)) % tones.length]; };
 let S = null, raceT = 0, playing = false, last = 0, rtMode = false, savedSpeed = 20, maxT = 1;
 // ---------- scenario load ----------
 R.scenarios.forEach((s, i) => $('scenario').add(new Option(`${s.name} (${s.file})`, i)));
@@ -202,12 +204,13 @@ function drawStatic() {
   const x = off.getContext('2d'); x.scale(dpr, dpr);
   const pts = R.track.x.map((v, i) => tf.f(v, R.track.z[i]));
   x.lineCap = 'round'; x.lineJoin = 'round';
-  const KW = tf.W / 700; x.strokeStyle = '#2c3240'; x.lineWidth = Math.max(4, 16 * KW); x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.stroke();
-  x.strokeStyle = '#3a4152'; x.lineWidth = Math.max(3, 12 * KW); x.stroke();
-  x.strokeStyle = 'rgba(255,77,77,.55)'; x.lineWidth = Math.max(3, 12 * KW);     // braking zones
+  const KW = tf.W / 700;
+  x.strokeStyle = TK('grey-3'); x.lineWidth = Math.max(1.5, 4 * KW); x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.stroke();
+  x.strokeStyle = TK('accent'); x.lineWidth = Math.max(2, 5 * KW); x.shadowColor = TK('accent-glow'); x.shadowBlur = 6;     // braking zones
   for (let i = 1; i < pts.length; i++) if (R.track.brake[i]) { x.beginPath(); x.moveTo(...pts[i - 1]); x.lineTo(...pts[i]); x.stroke(); }
-  const [sx, sy] = pts[0]; x.fillStyle = '#fff'; x.fillRect(sx - 2, sy - 6, 4, 12);
-  x.fillStyle = '#8b93a5'; x.font = '10px system-ui'; x.fillText('MAP', 8, 14);
+  x.shadowBlur = 0;
+  const [sx, sy] = pts[0]; x.fillStyle = TK('ink'); x.fillRect(sx - 1, sy - 5, 2, 10);
+  x.fillStyle = TK('mut'); x.font = `500 9px ${TK('font-ui')}`; x.letterSpacing = TK('label-track').replace('em', '') * 9 + 'px'; x.fillText('MAP', 10, 16); x.letterSpacing = '0px';
   trackImg = off;
   drawCharts(true);
 }
@@ -220,11 +223,15 @@ function drawTrack(states) {
     const ld = S.ld[st.i], j = Math.min(R.track.x.length - 1, Math.max(0, Math.round(ld)));
     const [px, py] = tf.f(R.track.x[j], R.track.z[j]);
     const lifting = c.hmi.cue[st.i] && !st.dnf && !st.fin;
-    if (lifting) { x.strokeStyle = '#2f7dff'; x.lineWidth = 3; x.beginPath(); x.arc(px, py, 8, 0, 7); x.stroke(); }
-    x.fillStyle = m.color; x.beginPath(); x.arc(px, py, 5, 0, 7); x.fill();
-    x.strokeStyle = '#0d1016'; x.lineWidth = 1.5; x.stroke();
+    const live = c.id === ($('pickActive') ? $('pickActive').value : R.cars[R.cars.length - 1].id);
+    const alert = st.dnf || (!st.fin && (lifting || c.hmi.warn[st.i] >= 1));
+    if (live) {                                   // the live car: white dot with a soft halo, red during an alert
+      const col = alert ? TK('accent') : TK('marker'), halo = alert ? TK('accent-glow') : TK('marker-halo');
+      x.shadowColor = halo; x.shadowBlur = 12; x.fillStyle = col; x.beginPath(); x.arc(px, py, 4.5, 0, 7); x.fill();
+      x.shadowBlur = 0; x.strokeStyle = halo; x.lineWidth = 1; x.beginPath(); x.arc(px, py, 8, 0, 7); x.stroke();
+    } else { x.fillStyle = carTone(c.id); x.globalAlpha = 0.8; x.beginPath(); x.arc(px, py, 3.5, 0, 7); x.fill(); x.globalAlpha = 1; }
     if (st.dnf) {
-      x.strokeStyle = '#ff4d4d'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(px - 6, py - 6); x.lineTo(px + 6, py + 6); x.moveTo(px + 6, py - 6); x.lineTo(px - 6, py + 6); x.stroke();
+      x.strokeStyle = TK('accent'); x.lineWidth = 2; x.beginPath(); x.moveTo(px - 6, py - 6); x.lineTo(px + 6, py + 6); x.moveTo(px + 6, py - 6); x.lineTo(px - 6, py + 6); x.stroke();
     }
   });
 }
@@ -233,20 +240,20 @@ function chart(cvId, key, lo, hi, gate, unit) {
   const cv = $(cvId), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = 150;
   cv.width = W * dpr; cv.height = H * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const X = t => 44 + t / maxT * (W - 54), Y = v => H - 18 - (v - lo) / (hi - lo) * (H - 30);
-  x.strokeStyle = '#262b36'; x.fillStyle = '#8b93a5'; x.font = '11px system-ui';
+  x.strokeStyle = TK('hairline-2'); x.fillStyle = TK('mut'); x.font = `10px ${TK('font-display')}`;
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; x.beginPath(); x.moveTo(44, Y(v)); x.lineTo(W - 10, Y(v)); x.stroke(); x.fillText(Math.round(v) + unit, 2, Y(v) + 4); }
   for (let m = 0; m <= maxT; m += 300) x.fillText(m / 60 + ' min', X(m) - 12, H - 3);
-  x.strokeStyle = '#ff4d4d'; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(44, Y(gate)); x.lineTo(W - 10, Y(gate)); x.stroke(); x.setLineDash([]);
+  x.strokeStyle = TK('accent'); x.setLineDash([5, 4]); x.beginPath(); x.moveTo(44, Y(gate)); x.lineTo(W - 10, Y(gate)); x.stroke(); x.setLineDash([]);
   S.cars.forEach(c => {
-    const end = Math.min(raceT, c.end); x.strokeStyle = carMeta[c.id].color; x.lineWidth = 1.6; x.beginPath();
+    const end = Math.min(raceT, c.end); x.strokeStyle = carTone(c.id); x.lineWidth = 1.4; x.beginPath();
     let started = false;
     for (let i = 0; i < S.n; i += 5) {
       if (c.t[i] > end) break; const v = Math.max(lo, Math.min(hi, c[key][i]));
       started ? x.lineTo(X(c.t[i]), Y(v)) : (x.moveTo(X(c.t[i]), Y(v)), started = true);
     } x.stroke();
-    if (c.dnf != null && raceT >= c.t[c.dnf]) { x.fillStyle = '#ff4d4d'; x.beginPath(); x.arc(X(c.t[c.dnf]), Y(Math.max(lo, Math.min(hi, c[key][c.dnf]))), 4, 0, 7); x.fill(); }
+    if (c.dnf != null && raceT >= c.t[c.dnf]) { x.fillStyle = TK('accent'); x.beginPath(); x.arc(X(c.t[c.dnf]), Y(Math.max(lo, Math.min(hi, c[key][c.dnf]))), 4, 0, 7); x.fill(); }
   });
-  x.strokeStyle = '#ffab2e'; x.beginPath(); x.moveTo(X(raceT), 6); x.lineTo(X(raceT), H - 18); x.stroke();
+  x.strokeStyle = TK('ink'); x.globalAlpha = 0.5; x.beginPath(); x.moveTo(X(raceT), 6); x.lineTo(X(raceT), H - 18); x.stroke(); x.globalAlpha = 1;
 }
 let lastChart = 0;
 function drawCharts(force) {
@@ -262,18 +269,18 @@ function drawBoard(states) {
     const c = o.c, st = o.st, i = st.i, m = carMeta[c.id];
     const gap = p === 0 ? '—' : st.dnf ? '' : '+' + Math.max(0, c.t[Math.min(lead.st.i, S.n - 1)] - raceT).toFixed(1) + 's';
     const status = st.dnf ? '<span class="pill dnf">DNF</span>' : st.fin ? '<span class="pill fin">FIN</span>' : c.hmi.cue[i] ? '<span class="pill lift">LIFT</span>' : '';
-    const vcol = c.v[i] < 392 ? 'color:#ff4d4d' : c.v[i] < 402 ? 'color:#ffab2e' : '';
-    const scol = c.soc[i] < 2 ? 'color:#ff4d4d' : c.soc[i] < 5 ? 'color:#ffab2e' : '';
-    return `<tr><td>${p + 1}</td><td><span class="dot" style="background:${m.color}"></span>${m.name}</td><td>${S.lap[i]}/${S.laps}</td><td>${gap}</td>
+    const vcol = c.v[i] < 402 ? `color:${TK('accent')}` : '';
+    const scol = c.soc[i] < 5 ? `color:${TK('accent')}` : '';
+    return `<tr><td>${p + 1}</td><td><span class="dot" style="background:${carTone(c.id)}"></span>${m.name}</td><td>${S.lap[i]}/${S.laps}</td><td>${gap}</td>
       <td>${c.spd[i].toFixed(0)}</td><td style="${scol}">${c.soc[i].toFixed(1)}%</td><td style="${vcol}">${c.v[i].toFixed(0)}</td><td>${c.kw[i].toFixed(0)}</td><td>${status}</td></tr>`;
   }).join('');
 }
 function renderResults() {
   $('results').innerHTML = S.cars.map(c => {
     const m = carMeta[c.id], s = c.summary;
-    return `<div style="margin-bottom:10px"><div style="font-weight:700;margin-bottom:4px"><span class="dot" style="background:${m.color}"></span>${m.name}</div>
+    return `<div style="margin-bottom:10px"><div style="font-weight:600;margin-bottom:4px"><span class="dot" style="background:${carTone(c.id)}"></span>${m.name}</div>
      <div class="res"><div>Stint time <b>${fmt(s.time)}</b></div><div>End SoC <b>${s.endSoc}%</b></div>
-     <div>Min voltage <b style="${s.minV < 392 ? 'color:#ff4d4d' : ''}">${s.minV} V</b></div><div>Peak power <b>${s.maxKw} kW</b></div>
+     <div>Min voltage <b style="${s.minV < 392 ? `color:${TK('accent')}` : ''}">${s.minV} V</b></div><div>Peak power <b>${s.maxKw} kW</b></div>
      <div>Official points <b>${s.points}</b>/85</div><div>${c.dnf != null ? `<span class="pill dnf">DNF lap ${S.lap[c.dnf]}</span>` : '<span class="pill fin">Finished</span>'}</div></div>
      ${c.dnf != null ? `<div class="small mut" style="margin-top:3px">First gate breach: ${c.dnfReason}. (The harness itself keeps running and scores this scenario 0; a real BMS would cut power here.)</div>` : ''}
      <div class="small mut">Strategy: ${m.strategy}</div></div>`;
