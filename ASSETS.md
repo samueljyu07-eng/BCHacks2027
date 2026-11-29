@@ -15,6 +15,12 @@ Source: https://kenney.nl/assets/racing-kit. The licence file in the zip says "C
 
 `web/assets/models/`: `bannerTowerGreen`, `bannerTowerRed`, `fenceStraight`, `flagCheckers`, `grandStandCovered`, `lightPostLarge`, `pitsGarage`, `tentLong`, `treeLarge`, `treeSmall` (`.glb`)
 
+## Fonts (in `web/assets/fonts/`, self-hosted)
+| File | Source | Licence |
+|---|---|---|
+| `DepartureMono-Regular.woff2` (pixel display font: headings and all numbers) | https://github.com/rektdeckard/departure-mono (release v1.500) | SIL OFL 1.1 (`DepartureMono-OFL.txt`) |
+| `Inter-latin-wght.woff2` (variable, latin subset: small uppercase labels) | https://github.com/rsms/inter (via cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0) | SIL OFL 1.1 (`Inter-OFL.txt`) |
+
 ## Libraries (in `web/vendor/`)
 | File | Source | Version | Licence |
 |---|---|---|---|

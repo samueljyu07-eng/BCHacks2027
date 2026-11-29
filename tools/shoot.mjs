@@ -31,7 +31,7 @@ try {
   await send('Runtime.enable'); await send('Page.enable'); await send('Page.navigate', { url }); await sleep(6000);
   await evaluate(`(async () => { await import('/style/devtools.js'); await new Promise(r => setTimeout(r, 1500));
     V3D.setCam(${JSON.stringify(cam)}); await __dev.seek(${+t}); ${extra}; await new Promise(r => setTimeout(r, 2500)); })()`);
-  const rect = await evaluate(`(() => { const r = document.getElementById('view3d').getBoundingClientRect();
+  const rect = process.env.FULL ? { x: 0, y: 0, width: 1920, height: 1080 } : await evaluate(`(() => { const r = document.getElementById('view3d').getBoundingClientRect();
     return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }; })()`);
   const shot = await send('Page.captureScreenshot', { format: 'png', clip: { ...rect, scale: 1 }, captureBeyondViewport: true });
   writeFileSync(out, Buffer.from(shot.result.data, 'base64')); console.log('wrote', out, rect);
