@@ -97,14 +97,16 @@ new GLTFLoader().load('assets/ev1.glb', g => {
 const lblCanvas = document.createElement('canvas'); lblCanvas.width = 512; lblCanvas.height = 128;
 const lblTex = new THREE.CanvasTexture(lblCanvas); lblTex.colorSpace = THREE.SRGBColorSpace;
 const ghostLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: lblTex, depthTest: false, transparent: true }));
-ghostLabel.scale.set(4.2, 1.05, 1); ghostLabel.renderOrder = 5; scene.add(ghostLabel);
+ghostLabel.scale.set(3.4, 0.85, 1); ghostLabel.renderOrder = 5; scene.add(ghostLabel);
 let lastLbl = '';
-function setLabel(text, color) {
-  if (text === lastLbl) return; lastLbl = text; const x = lblCanvas.getContext('2d'); x.clearRect(0, 0, 512, 128);
-  x.fillStyle = 'rgba(10,14,22,.78)'; x.beginPath(); x.roundRect(8, 18, 496, 92, 22); x.fill();
-  x.fillStyle = color; x.font = 'bold 44px system-ui'; x.textAlign = 'center'; x.fillText(text, 256, 80); lblTex.needsUpdate = true;
+function setLabel(text, alert) {
+  const key = text + (alert ? '!' : ''); if (key === lastLbl) return; lastLbl = key; const x = lblCanvas.getContext('2d'); x.clearRect(0, 0, 512, 128);
+  x.font = `38px ${token('font-display')}`; const w = Math.min(496, x.measureText(text).width + 56);
+  x.fillStyle = token('glass-strong'); x.beginPath(); x.roundRect(256 - w / 2, 30, w, 68, 10); x.fill();
+  x.strokeStyle = alert ? token('accent') : token('hairline'); x.lineWidth = 2; x.stroke();
+  x.fillStyle = alert ? token('accent') : token('ink'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 66); lblTex.needsUpdate = true;
 }
-
+document.fonts.load(`38px ${token('font-display')}`).then(() => { lastLbl = ''; });   // redraw once the pixel font is in
 // ---------------- pose from the shared race clock ----------------
 function poseOf(car, T) {
   const st = carState(car, T); let ld = S.ld[st.i];
@@ -176,7 +178,7 @@ function loop() {
   const aPose = poseOf(active, raceT); placeCar(activeCar, aPose);
   let gPose = null; ghostCar.visible = !!ghost; ghostLabel.visible = !!ghost;
   if (ghost) { gPose = poseOf(ghost, raceT); placeCar(ghostCar, gPose); ghostLabel.position.copy(gPose.pos).add(new THREE.Vector3(0, 2.6, 0));
-    setLabel(gPose.st.dnf ? 'BASELINE · BMS CUTOFF' : carMeta[ghost.id].name.toUpperCase(), gPose.st.dnf ? '#ff6b6b' : '#bfe8ff'); }
+    setLabel(gPose.st.dnf ? 'BASELINE · BMS CUTOFF' : carMeta[ghost.id].name.toUpperCase(), gPose.st.dnf); }
   rebuildCoast(active, S.lap[aPose.st.i]);
   // camera
   const up = new THREE.Vector3(0, 1, 0), f = aPose.fwd;

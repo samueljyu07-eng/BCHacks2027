@@ -36,6 +36,8 @@
   --ghost-rim:   #e6ebf2;     /* ghost fresnel edge */
   --ghost-alpha: 0.28;
   --marker:      #ffffff;     /* live car dot on the minimap */
+  --marker-halo: rgba(255, 255, 255, 0.6);
+  --text-shadow: rgba(0, 0, 0, 0.5);   /* keeps light type legible over the bright 3D view */
   --caution:     #ffffff;     /* "watch this" values: bright white, bold */
   --ok:          #8c939d;     /* calm status lamps */
   --car-tones:   #ffffff, #8f97a3, #5f6670, #c4c9d0;   /* per-car line/dot tones, active (last) car first */

@@ -43,13 +43,13 @@ td:nth-child(2),th:nth-child(2){text-align:left;font-family:var(--font-ui)}
 #rtBanner{display:none;background:var(--glass);border:1px solid var(--ink);color:var(--ink);font:400 12px/1 var(--font-display);letter-spacing:.06em;text-align:center;padding:8px;border-radius:var(--radius-sm);margin-bottom:10px}
 .res{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.res div{font-size:12px;color:var(--mut)}.res b{font:400 13px var(--font-display);color:var(--ink)}
 code{font-family:var(--font-display);font-size:11px;color:var(--ink-2)}
-#view3d{position:relative;height:560px;border-radius:8px;overflow:hidden;background:#9cd2ff}
+#view3d{position:relative;height:560px;border-radius:var(--radius);overflow:hidden;background:var(--bg-2)}
 #trackCv{position:absolute;right:10px;bottom:10px;width:250px;background:rgba(13,16,22,.78);border-radius:8px;border:1px solid #262b36}
-#v3dLoading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#0d1016;font-weight:700;pointer-events:none}
+#v3dLoading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink);font:400 13px var(--font-display);letter-spacing:.06em;pointer-events:none}
 #hud{position:absolute;left:10px;top:10px;background:var(--glass-strong);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));
   border:1px solid var(--hairline);border-radius:var(--radius);padding:var(--sp-3) var(--sp-4);min-width:300px}
 #hudCar{font:500 var(--label-size)/1 var(--font-ui);letter-spacing:var(--label-track);text-transform:uppercase;color:var(--ink-2);padding-bottom:var(--sp-2);border-bottom:1px solid var(--hairline)}
-#hudCar .dot{background:var(--marker);box-shadow:0 0 8px rgba(255,255,255,.6);width:6px;height:6px;vertical-align:1px}
+#hudCar .dot{background:var(--marker);box-shadow:0 0 8px var(--marker-halo);width:6px;height:6px;vertical-align:1px}
 .hudstats{display:flex;margin:var(--sp-2) 0}
 .stat{display:flex;flex-direction:column;gap:3px;padding:0 var(--sp-3);border-left:1px solid var(--hairline)}.hudstats .stat:first-child{padding-left:0;border-left:0}
 .stat small{font:500 9px/1 var(--font-ui);letter-spacing:var(--label-track);text-transform:uppercase;color:var(--mut)}
@@ -60,19 +60,25 @@ code{font-family:var(--font-display);font-size:11px;color:var(--ink-2)}
 .cuechip{padding:4px 12px;border-radius:var(--radius-pill);font:400 12px/1.2 var(--font-display);letter-spacing:.08em;border:1px solid var(--ink-2);color:var(--ink)}
 .cuechip.push{background:transparent}
 .cuechip.lift,.cuechip.dnf{background:var(--accent);border-color:var(--accent);color:var(--ink);box-shadow:0 0 16px var(--accent-glow)}
-#camBtns{position:absolute;right:10px;top:10px;display:flex;gap:6px}#camBtns button{background:rgba(13,16,22,.78)}#camBtns button.on{background:var(--amber);color:#111}
-#legend3d{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:3px;background:rgba(13,16,22,.7);padding:6px 10px;border-radius:8px;font-size:12px}
-#legend3d i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:6px;vertical-align:2px}
+#camBtns{position:absolute;right:14px;top:12px;display:flex;gap:var(--sp-4);align-items:center}
+#camBtns button{background:none;border:0;border-radius:0;padding:4px 0;font:400 12px/1 var(--font-display);letter-spacing:.08em;color:var(--ink);opacity:var(--dim);text-shadow:0 1px 6px var(--text-shadow)}
+#camBtns button:hover{opacity:.7}#camBtns button.on{opacity:1}
+#camBtns .small{font:400 10px/1 var(--font-display);opacity:var(--dim)}
+#legend3d{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;background:var(--glass-strong);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));
+  border:1px solid var(--hairline);padding:var(--sp-2) var(--sp-3);border-radius:var(--radius-sm);font:500 9px/1 var(--font-ui);letter-spacing:var(--label-track);text-transform:uppercase;color:var(--ink-2)}
+#legend3d i{display:inline-block;width:18px;height:2px;margin-right:8px;vertical-align:2px}
+#legend3d i.lift{background:var(--lift);opacity:var(--lift-alpha)}#legend3d i.brake{background:var(--brake);box-shadow:0 0 6px var(--accent-glow)}
+#legend3d i.ghost{background:var(--ghost);opacity:.6}
 #wheelHud{display:none;position:absolute;left:calc(50% - 120px);bottom:-46px;transform:translateX(-50%) scale(.86);transform-origin:bottom center;pointer-events:none}
-.wheel{position:relative;width:520px;height:210px;background:linear-gradient(#22262f,#111318);border-radius:110px 110px 40px 40px;border:3px solid #3a404d;box-shadow:0 -6px 30px rgba(0,0,0,.45)}
+.wheel{position:relative;width:520px;height:210px;background:linear-gradient(var(--grey-4),var(--bg));border-radius:110px 110px 40px 40px;border:1px solid var(--hairline)}
 .wleds{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
-.wled{display:block;width:22px;height:22px;border-radius:50%;background:#1b2a44;border:2px solid #0c121d}.wled.on{background:#2f7dff;box-shadow:0 0 16px 4px rgba(47,125,255,.9)}
-.wscreen{position:absolute;top:52px;left:50%;transform:translateX(-50%);width:300px;height:92px;background:#05070b;border-radius:10px;border:2px solid #2a2f3a;display:grid;grid-template-columns:1fr 1.4fr;gap:2px 10px;padding:6px 12px;font-variant-numeric:tabular-nums}
-.wscreen small{display:block;color:#6f7a90;font-size:9px;letter-spacing:.1em}.wscreen b{font-size:18px;color:#e9ecf2}
-.wlamp{position:absolute;top:70px;right:52px;width:26px;height:26px;border-radius:50%;background:#2a2d35;border:2px solid #0c121d}
-.wlamp.w1{background:#ffab2e;box-shadow:0 0 12px 2px rgba(255,171,46,.7)}.wlamp.w2{background:#ff4d4d;animation:breathe 1.25s ease-in-out infinite}
-@keyframes breathe{0%,100%{box-shadow:0 0 4px 1px rgba(255,77,77,.4);opacity:.55}50%{box-shadow:0 0 20px 6px rgba(255,77,77,.95);opacity:1}}
-.grip{position:absolute;top:40px;width:70px;height:150px;background:#0b0d11;border-radius:30px}.grip.l{left:-20px}.grip.r{right:-20px}
+.wled{display:block;width:22px;height:22px;border-radius:50%;background:var(--grey-4);border:2px solid var(--bg)}.wled.on{background:var(--accent);box-shadow:0 0 16px 4px var(--accent-glow)}
+.wscreen{position:absolute;top:52px;left:50%;transform:translateX(-50%);width:300px;height:92px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--hairline);display:grid;grid-template-columns:1fr 1.4fr;gap:2px 10px;padding:6px 12px;font-variant-numeric:tabular-nums}
+.wscreen small{display:block;color:var(--mut);font:500 9px var(--font-ui);letter-spacing:var(--label-track);text-transform:uppercase}.wscreen b{font:400 18px var(--font-display);color:var(--ink)}
+.wlamp{position:absolute;top:70px;right:52px;width:26px;height:26px;border-radius:50%;background:var(--grey-4);border:2px solid var(--bg)}
+.wlamp.w1{background:var(--accent);opacity:.6}.wlamp.w2{background:var(--accent);animation:breathe 1.25s ease-in-out infinite}
+@keyframes breathe{0%,100%{box-shadow:0 0 4px 1px var(--accent-soft);opacity:.55}50%{box-shadow:0 0 20px 6px var(--accent-glow);opacity:1}}
+.grip{position:absolute;top:40px;width:70px;height:150px;background:var(--bg);border-radius:30px}.grip.l{left:-20px}.grip.r{right:-20px}
 footer{padding:0 18px 16px;color:var(--mut);font-size:12px}
 @media (max-width:1100px){main{grid-template-columns:1fr}}
 </style></head><body>
@@ -99,7 +105,7 @@ footer{padding:0 18px 16px;color:var(--mut);font-size:12px}
       <div class="stat"><small>SoC</small><b id="hudSoc"></b></div><div class="stat"><small>V</small><b id="hudV"></b></div></div>
      <div class="hudrow"><span id="hudCue" class="cuechip push">PUSH</span><div class="stat delta"><small id="hudGapLbl">Δ baseline</small><b id="hudGap"></b></div></div></div>
     <div id="camBtns"><button id="camChase" class="on">Chase cam</button><button id="camPov">Driver POV</button><span class="small mut" style="align-self:center">[C]</span></div>
-    <div id="legend3d"><span><i style="background:#2f8bff"></i>active car's lift &amp; coast zones (this lap)</span><span><i style="background:#ff3b30"></i>braking zones</span><span><i style="background:#bfe8ff;opacity:.7"></i>ghost</span></div>
+    <div id="legend3d"><span><i class="lift"></i>active car's lift &amp; coast zones (this lap)</span><span><i class="brake"></i>braking zones</span><span><i class="ghost"></i>ghost</span></div>
     <div id="wheelHud"><div class="wheel">
       <div class="wleds"><i class="wled"></i><i class="wled"></i><i class="wled"></i><i class="wled"></i><i class="wled"></i><i class="wled"></i><i class="wled"></i><i class="wled"></i></div>
       <div class="wscreen"><div><small>km/h</small><b id="wSpd">0</b></div><div><small>MSG</small><b id="wMsg">PUSH</b></div><div><small>LAP</small><b id="wLap">1/22</b></div><div><small>SoC</small><b id="wSoc">100%</b></div></div>
@@ -132,6 +138,7 @@ footer{padding:0 18px 16px;color:var(--mut);font-size:12px}
 <script>
 const R = window.RACE, L = R.lapLength;
 const $ = id => document.getElementById(id);
+const TK = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();   // design tokens (style/tokens.css)
 const carMeta = Object.fromEntries(R.cars.map(c => [c.id, c]));
 let S = null, raceT = 0, playing = false, last = 0, rtMode = false, savedSpeed = 20, maxT = 1;
 // ---------- scenario load ----------
@@ -278,10 +285,11 @@ function drawHID(states) {
   const k = S.cars.findIndex(c => c.id === $('source').value), c = S.cars[k] || S.cars[0], st = states[k] || states[0], i = st.i;
   const running = !st.dnf && !st.fin && raceT > 0;
   const cue = running ? c.hmi.cue[i] : 0, warn = st.dnf ? 2 : c.hmi.warn[i], bud = c.hmi.budget[i];
-  const corner = warn === 2 ? '#ff4d4d' : warn === 1 ? '#ffab2e' : bud >= 0 ? '#2ecc71' : '#ffab2e';
-  ledEls.forEach((e, j) => e.style.background = (j === 0 || j === 9) ? corner : cue ? '#2f7dff' : '#2a2f3a');
+  const corner = warn === 2 ? TK('accent') : warn === 1 || bud < 0 ? TK('accent-glow') : TK('ok');
+  ledEls.forEach((e, j) => { const c = (j === 0 || j === 9) ? corner : cue ? TK('accent') : TK('grey-4'); e.style.background = c;
+    e.style.boxShadow = c === TK('accent') ? '0 0 12px ' + TK('accent-glow') : 'none'; });
   $('cueText').textContent = st.dnf ? 'DNF' : cue ? 'LIFT' : 'PUSH';
-  $('cueText').style.color = st.dnf ? '#ff4d4d' : cue ? '#2f7dff' : '#e9ecf2';
+  $('cueText').style.color = st.dnf || cue ? TK('accent') : TK('ink');
   $('cueNote').textContent = (c.hmi.isNull ? "Showing the recorded driver's own lifts (this car's strategy never cues). " : '') +
     (rtMode ? 'Hardware: live cues at 1×.' : 'Hardware: status only at race speed. Use Real-time segment for live cues.');
   // ESP32: full cue only in real-time mode; status-only otherwise
