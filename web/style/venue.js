@@ -12,16 +12,16 @@ const STD = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, rough
 // Kenney material name → venue palette
 function recolour(part, teamColour) {
   const n = part.name;
-  if (part.map && /Palette/.test(n)) return STD('#cfc9be', { map: part.map, roughness: 0.75 });   // stands: palette × warm concrete (white backs glared)
+  if (part.map && /Palette/.test(n)) return STD(PAL.stand, { map: part.map, roughness: 0.75 });   // stands: palette × concrete tone
   if (n === 'grey') return STD(PAL.steel, { roughness: 0.45, metalness: 0.35 });
   if (n === 'red') return STD(teamColour || PAL.seatRed, { roughness: 0.6 });
   if (n === 'grass') return STD(PAL.leaf[1], { roughness: 0.85 });
   if (n === 'bark') return STD(PAL.trunk, { roughness: 0.9 });
-  if (n === 'road') return STD('#3a3c40', { roughness: 0.9 });
-  if (n === 'glass') return STD('#24313f', { roughness: 0.08, metalness: 0.2, envMapIntensity: 1.4 });
+  if (n === 'road') return STD(PAL.asphaltDark, { roughness: 0.9 });
+  if (n === 'glass') return STD(PAL.glass, { roughness: 0.08, metalness: 0.2, envMapIntensity: 1.4 });
   if (n === 'net') return STD(PAL.fence, { roughness: 0.6, metalness: 0.4, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
-  if (n === 'pylon') return STD('#ffb000', { roughness: 0.5 });
-  if (part.map) return STD('#ffffff', { map: part.map });
+  if (n === 'pylon') return STD(PAL.pylon, { roughness: 0.5 });
+  if (part.map) return STD(PAL.neutral, { map: part.map });
   return STD(n === '_defaultMat' ? PAL.concrete : part.color, { roughness: 0.75 });
 }
 
@@ -38,12 +38,12 @@ export function createVenue(ctx, T, ground, L) {
     ready.push(loadKenney(name).then(({ parts }) => {
       for (const part of parts) {
         const perInstanceTeam = team && part.name === 'red';
-        const mat = recolour(part, perInstanceTeam ? '#ffffff' : null);
+        const mat = recolour(part, perInstanceTeam ? PAL.neutral : null);
         const im = new THREE.InstancedMesh(part.geometry, mat, items.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
         items.forEach((it, k) => { q.setFromAxisAngle(up, it.yaw + face); M.compose(it.pos, q, new THREE.Vector3(it.scale, it.scale, it.scale)); im.setMatrixAt(k, M);
           if (perInstanceTeam) im.setColorAt(k, new THREE.Color(it.team));
           else if (tint && part.name === tint.part) im.setColorAt(k, new THREE.Color(tint.colors[k % tint.colors.length])); });
-        if (tint && part.name === tint.part && !perInstanceTeam) mat.color.set('#ffffff');
+        if (tint && part.name === tint.part && !perInstanceTeam) mat.color.set(PAL.neutral);
         im.castShadow = cast; im.receiveShadow = true; root.add(im);
       }
     }).catch(e => console.warn('venue model failed', name, e)));
@@ -85,9 +85,9 @@ export function createVenue(ctx, T, ground, L) {
 
   // stand-rail banners: canvas cloth in team colours (one instanced draw)
   if (banners.length) {
-    const bTex = canvasTex(512, 64, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.85)';
-      x.font = 'bold 40px system-ui'; x.textAlign = 'center'; x.fillText('FORMULA STUDENT · ENDURANCE', w / 2, 46); });
-    const bm = new THREE.InstancedMesh(new THREE.PlaneGeometry(7.2, 0.9), STD('#ffffff', { map: bTex, side: THREE.DoubleSide, roughness: 0.8 }), banners.length);
+    const bTex = canvasTex(512, 64, (x, w, h) => { x.fillStyle = PAL.neutral; x.fillRect(0, 0, w, h); x.fillStyle = PAL.bg;
+      x.font = `36px ${PAL.fontDisplay}`; x.textAlign = 'center'; x.fillText('FORMULA STUDENT · ENDURANCE', w / 2, 46); });
+    const bm = new THREE.InstancedMesh(new THREE.PlaneGeometry(7.2, 0.9), STD(PAL.neutral, { map: bTex, side: THREE.DoubleSide, roughness: 0.8 }), banners.length);
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     banners.forEach((b, k) => { q.setFromAxisAngle(up, b.yaw); M.compose(b.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), q, new THREE.Vector3(1, 1, 1)); bm.setMatrixAt(k, M); bm.setColorAt(k, new THREE.Color(b.team)); });
     bm.castShadow = true; root.add(bm);
@@ -98,13 +98,13 @@ export function createVenue(ctx, T, ground, L) {
     const g = new THREE.Group(), body = STD(PAL.towerBody, { roughness: 0.5, metalness: 0.3 });
     const col = new THREE.Mesh(new THREE.BoxGeometry(2.4, 11, 1.4), body); col.position.y = 5.5; col.castShadow = true; g.add(col);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.5, 1.8), STD(PAL.teams[0])); cap.position.y = 11.2; g.add(cap);
-    const led = canvasTex(256, 768, (x, w, h) => { x.fillStyle = '#05070b'; x.fillRect(0, 0, w, h);
-      x.fillStyle = '#ffd21f'; x.font = 'bold 34px ui-monospace,monospace'; x.fillText('ENDURANCE', 22, 52);
-      x.fillStyle = '#2f3644'; x.fillRect(16, 70, w - 32, 3);
-      for (let r = 0; r < 14; r++) { x.fillStyle = r < 3 ? '#ffffff' : '#9fb3c8'; x.font = 'bold 30px ui-monospace,monospace';
+    const led = canvasTex(256, 768, (x, w, h) => { x.fillStyle = PAL.bg; x.fillRect(0, 0, w, h);
+      x.fillStyle = PAL.ink; x.font = `30px ${PAL.fontDisplay}`; x.fillText('ENDURANCE', 22, 52);
+      x.fillStyle = PAL.hairline; x.fillRect(16, 70, w - 32, 2);
+      for (let r = 0; r < 14; r++) { x.fillStyle = r < 3 ? PAL.ink : PAL.mut; x.font = `28px ${PAL.fontDisplay}`;
         x.fillText(String(r + 1).padStart(2, ' '), 18, 118 + r * 46); x.fillStyle = PAL.teams[r % PAL.teams.length]; x.fillRect(74, 96 + r * 46, 8, 26);
-        x.fillStyle = r < 3 ? '#ffffff' : '#9fb3c8'; x.fillText(String(10 + ((r * 37) % 89)), 98, 118 + r * 46); } });
-    const panelMat = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveMap: led, emissiveIntensity: 1.6, roughness: 0.3 });
+        x.fillStyle = r < 3 ? PAL.ink : PAL.mut; x.fillText(String(10 + ((r * 37) % 89)), 98, 118 + r * 46); } });
+    const panelMat = new THREE.MeshStandardMaterial({ color: PAL.bg, emissive: PAL.neutral, emissiveMap: led, emissiveIntensity: 0.85, roughness: 0.3 })   // below the bloom threshold: only red glows;
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 6.0), panelMat); panel.position.set(0, 6.6, 0.71); g.add(panel);
     g.position.copy(a.pos); g.rotation.y = a.toTrack; root.add(g);
   } }
@@ -123,7 +123,7 @@ export function createVenue(ctx, T, ground, L) {
   const lowGeo = (() => { const crown = new THREE.ConeGeometry(0.42, 1.15, 6); crown.translate(0, 0.95, 0);
     const trunk = new THREE.CylinderGeometry(0.05, 0.07, 0.45, 5); trunk.translate(0, 0.22, 0);
     const paint = (g, c) => { const col = new THREE.Color(c), arr = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < arr.length; i += 3) col.toArray(arr, i); g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
-    const a = paint(crown, '#ffffff'), t = paint(trunk, PAL.trunk), g = new THREE.BufferGeometry();
+    const a = paint(crown, PAL.neutral), t = paint(trunk, PAL.trunk), g = new THREE.BufferGeometry();
     for (const n of ['position', 'normal', 'color']) { const arr = new Float32Array(a.attributes[n].array.length + t.attributes[n].array.length); arr.set(a.attributes[n].array); arr.set(t.attributes[n].array, a.attributes[n].array.length); g.setAttribute(n, new THREE.BufferAttribute(arr, 3)); }
     return g; })();
   const lowMesh = new THREE.InstancedMesh(lowGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), trees.length);
@@ -133,7 +133,7 @@ export function createVenue(ctx, T, ground, L) {
   const hiMeshes = [];        // [{ im, big, leaf }]
   ready.push(Promise.all([loadKenney('treeLarge'), loadKenney('treeSmall')]).then(([lg, sm]) => {
     for (const [model, big] of [[lg, true], [sm, false]]) for (const part of model.parts) {
-      const leaf = part.name === 'grass', mat = recolour(part); if (leaf) mat.color.set('#ffffff');
+      const leaf = part.name === 'grass', mat = recolour(part); if (leaf) mat.color.set(PAL.neutral);
       const im = new THREE.InstancedMesh(part.geometry, mat, trees.length); im.count = 0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       if (leaf) { im.setColorAt(0, new THREE.Color()); }
       im.castShadow = true; im.receiveShadow = true; root.add(im); hiMeshes.push({ im, big, leaf });

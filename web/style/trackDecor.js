@@ -90,12 +90,13 @@ export function createTrackDecor({ scene }, T) {
     // groups: 0 = coloured body, 1 = reflective band, 2 = black rubber foot
     return mergeGeometries([mergeGeometries([lower, tip]), bandG, clean(foot)], true);
   };
-  const bandMat = new THREE.MeshStandardMaterial({ color: PAL.coneBand, roughness: 0.25, metalness: 0.15, emissive: '#ffffff', emissiveIntensity: 0.08 });
-  const footMat = new THREE.MeshStandardMaterial({ color: '#202226', roughness: 0.9 });
+  const bandMat = new THREE.MeshStandardMaterial({ color: PAL.coneBand, roughness: 0.25, metalness: 0.15, emissive: PAL.neutral, emissiveIntensity: 0.08 });
+  const footMat = new THREE.MeshStandardMaterial({ color: PAL.coneFoot, roughness: 0.9 });
   const blobs = [];
   function coneSet(color, offset, every, start, r, h) {
     const ids = []; for (let s = start; s < N; s += every) ids.push(s);
-    const m = new THREE.InstancedMesh(coneGeo(r, h), [new THREE.MeshStandardMaterial({ color, roughness: 0.5 }), bandMat, footMat], ids.length);
+    const body = new THREE.MeshStandardMaterial({ color, roughness: 0.5 }); body.userData.grade = 'cones';
+    const m = new THREE.InstancedMesh(coneGeo(r, h), [body, bandMat, footMat], ids.length);
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     ids.forEach((s, k) => { const p = P[s], l = Lft[s], pos = new THREE.Vector3(p.x + l.x * offset, p.y, p.z + l.z * offset);
       q.setFromAxisAngle(up, hash2(s, offset) * 6.28); M.compose(pos, q, new THREE.Vector3(1, 1, 1)); m.setMatrixAt(k, M); blobs.push([pos, r * 3.2]); });
@@ -110,14 +111,14 @@ export function createTrackDecor({ scene }, T) {
 
   // ---- blob contact shadows
   const blobTex = canvasTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    g.addColorStop(0, 'rgba(0,0,0,0.75)'); g.addColorStop(0.45, 'rgba(0,0,0,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    g.addColorStop(0, PAL.shadowInk(0.75)); g.addColorStop(0.45, PAL.shadowInk(0.35)); g.addColorStop(1, PAL.shadowInk(0)); x.fillStyle = g; x.fillRect(0, 0, w, h); });
   const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false });
   const quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   { const im = new THREE.InstancedMesh(quad, blobMat, blobs.length), M = new THREE.Matrix4();
     blobs.forEach(([p, s], k) => { M.compose(new THREE.Vector3(p.x, p.y + 0.035, p.z), new THREE.Quaternion(), new THREE.Vector3(s, 1, s)); im.setMatrixAt(k, M); });
     im.renderOrder = 2; scene.add(im); }
   // cars: soft rounded-rectangle footprint that follows each car (the GLB is replaced on load, so it lives here)
-  const carBlobTex = canvasTex(128, 256, (x, w, h) => { x.filter = 'blur(14px)'; x.fillStyle = 'rgba(0,0,0,0.8)';
+  const carBlobTex = canvasTex(128, 256, (x, w, h) => { x.filter = 'blur(14px)'; x.fillStyle = PAL.shadowInk(0.8);
     x.beginPath(); x.roundRect(26, 26, w - 52, h - 52, 30); x.fill(); });
   const carBlob = (opacity) => { const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: carBlobTex, transparent: true, opacity, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false })); m.scale.set(1.9, 1, 3.6); m.renderOrder = 2; scene.add(m); return m; };
@@ -131,7 +132,7 @@ export function createTrackDecor({ scene }, T) {
 
 export function createStartFinish(scene, T) {
   const { P, ROAD_W, START_F, START_L } = T;
-  const chk = canvasTex(256, 64, (x, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#111' : '#fff'; x.fillRect(i * 16, j * 16, 16, 16); } });
+  const chk = canvasTex(256, 64, (x, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? PAL.bg : PAL.ink; x.fillRect(i * 16, j * 16, 16, 16); } });
   const lg = new THREE.BufferGeometry(), lp = [], y0 = P[0].y + 0.07;
   for (const df of [-0.5, 0.5]) for (const o of [ROAD_W / 2, -ROAD_W / 2])
     lp.push(P[0].x + START_L.x * o + START_F.x * df, y0, P[0].z + START_L.z * o + START_F.z * df);
@@ -140,9 +141,9 @@ export function createStartFinish(scene, T) {
   lg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
   lg.setIndex([0, 1, 2, 1, 3, 2]);
   const line = new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ map: chk, roughness: 0.6, side: THREE.DoubleSide })); line.receiveShadow = true; scene.add(line);
-  const banner = canvasTex(1024, 128, (x, w, h) => { x.fillStyle = '#0d2a5c'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd21f'; x.fillRect(0, h - 14, w, 14);
-    x.fillStyle = '#fff'; x.font = 'bold 64px system-ui'; x.textAlign = 'center'; x.fillText('ENDURANCE · START / FINISH', w / 2, 82); });
-  const g = new THREE.Group(), post = new THREE.BoxGeometry(.3, 5, .3), pm = new THREE.MeshStandardMaterial({ color: '#d8dbe2', roughness: 0.4, metalness: 0.6 });
+  const banner = canvasTex(1024, 128, (x, w, h) => { x.fillStyle = PAL.bg; x.fillRect(0, 0, w, h); x.fillStyle = PAL.hairline; x.fillRect(0, h - 4, w, 4);
+    x.fillStyle = PAL.ink; x.font = `56px ${PAL.fontDisplay}`; x.textAlign = 'center'; x.fillText('ENDURANCE · START / FINISH', w / 2, 82); });
+  const g = new THREE.Group(), post = new THREE.BoxGeometry(.3, 5, .3), pm = new THREE.MeshStandardMaterial({ color: PAL.gantry, roughness: 0.4, metalness: 0.6 });
   const span = ROAD_W + 6.5;
   for (const sx of [-span / 2, span / 2]) { const m = new THREE.Mesh(post, pm); m.position.set(sx, 2.5, 0); m.castShadow = true; g.add(m); }
   const bm = new THREE.MeshStandardMaterial({ map: banner, roughness: 0.7 });

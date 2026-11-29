@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
 import { createRenderer, createStyle } from './style/index.js';   // all venue visuals live in web/style/
-import { token } from './style/tokens.js';
+import { token, tokenColor, tokenNum } from './style/tokens.js';
 
 const R = window.RACE, TK = R.track, N = TK.x.length, LAP = R.lapLength;
 const ROAD_W = 4.5, CONE_OFF = 2.9, CAR_SCALE = 1.52, CAR_LIFT = 0.397 * CAR_SCALE;
@@ -51,17 +51,21 @@ function ribbon(from, to, off0, off1, yLift, colorFn) { // strip between lateral
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // braking zones: red painted boards across the road (static, from track.csv)
-const brakeMat = new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide });
+// HDR red (> 1) so the bloom pass makes braking zones the brightest thing in frame
+const brakeMat = new THREE.MeshBasicMaterial({ color: tokenColor('brake').multiplyScalar(tokenNum('brake-glow')), transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide });
+brakeMat.userData.grade = 'none';
 for (let s = 0; s < N; s++) if (TK.brake[s] && !TK.brake[(s - 1 + N) % N]) {
   let e = s; while (TK.brake[(e + 1) % N] && e - s < 200) e++;
   scene.add(new THREE.Mesh(ribbon(s, e, ROAD_W / 2 - .15, -ROAD_W / 2 + .15, 0.045), brakeMat));
 }
 // track furniture, ground and venue dressing (all visual only)
+await document.fonts.load(`32px ${token('font-display')}`).catch(() => {});   // canvas textures use the pixel font
 const style = createStyle({ renderer, scene, camera, host },
   { P, F, Lft, N, TK, ROAD_W, CONE_OFF, START_F, START_L, ribbon, pointAt });
 
 // ---------------- dynamic coast-zone strip: where the ACTIVE car lifts on its current lap ----------------
-const coastMat = new THREE.MeshBasicMaterial({ color: '#2f8bff', transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide });
+const coastMat = new THREE.MeshBasicMaterial({ color: tokenColor('lift'), transparent: true, opacity: tokenNum('lift-alpha'), depthWrite: false, side: THREE.DoubleSide });
+coastMat.userData.grade = 'none';
 let coastGroup = new THREE.Group(); scene.add(coastGroup); let coastKey = '';
 function rebuildCoast(car, lap) {
   const key = `${S.name}|${car.id}|${lap}`; if (key === coastKey) return; coastKey = key;
@@ -76,15 +80,21 @@ function rebuildCoast(car, lap) {
 }
 
 // ---------------- cars ----------------
-const placeholder = () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(2.9, .8, 1.4), new THREE.MeshStandardMaterial({ color: '#2b4fae' })); m.position.y = .4; g.add(m); return g; };
+const placeholder = () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(2.9, .8, 1.4), new THREE.MeshStandardMaterial({ color: tokenColor('m-placeholder') })); m.position.y = .4; g.add(m); return g; };
 const activeCar = new THREE.Group(), ghostCar = new THREE.Group(); scene.add(activeCar, ghostCar);
 activeCar.add(placeholder()); ghostCar.add(placeholder());
 function mountModel(group, model, ghost) {
   group.clear(); const inner = model; inner.scale.setScalar(CAR_SCALE); inner.rotation.y = Math.PI / 2; inner.position.y = CAR_LIFT;
   inner.traverse(o => { if (!o.isMesh) return;
-    if (ghost) { o.material = o.material.clone(); Object.assign(o.material, { transparent: true, opacity: .33, depthWrite: false });
-      o.material.color = new THREE.Color('#bfe8ff'); o.material.emissive = new THREE.Color('#5fb7ff'); o.material.emissiveIntensity = .35; o.castShadow = false; o.renderOrder = 2; }
-    else { o.castShadow = true; } });
+    if (ghost) { o.material = o.material.clone(); Object.assign(o.material, { transparent: true, opacity: tokenNum('ghost-alpha'), depthWrite: false });
+      o.material.color = tokenColor('ghost'); o.material.emissive = new THREE.Color(0); o.material.userData.grade = 'none';
+      // faint fresnel rim: brighter where the surface turns away from the camera
+      const rim = { value: tokenColor('ghost-rim') };
+      o.material.onBeforeCompile = sh => { sh.uniforms.uRim = rim;
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRim * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5) * 0.9;'); };
+      o.material.customProgramCacheKey = () => 'ghost-fresnel'; o.castShadow = false; o.renderOrder = 2; }
+    else { o.castShadow = true; o.material.userData.grade = 'car'; } });
   group.add(inner);
 }
 const loadEl = $('v3dLoading');

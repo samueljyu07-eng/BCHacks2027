@@ -1,17 +1,19 @@
-// One place for every colour the venue uses (the folio-2025 idea: a small fixed palette instead of
-// one-off colours scattered through the code). Overlay colours that carry meaning (lift & coast blue,
-// braking red, ghost grey-blue) are NOT here: they stay in view3d.js and are never restyled.
+// 3D material palette, read from the design tokens (style/tokens.css is the only place colours are defined).
+// Overlay colours that carry meaning (lift & coast, braking, ghost) are tokens too and are used by view3d.js.
+import { token, tokenList } from './tokens.js';
+
 export const PAL = {
-  // sky / light: a sunny late-afternoon at a European circuit
-  sun: '#fff1d6', hemiSky: '#cfe4ff', hemiGround: '#6b6a4a', fog: '#cfdbe4',
-  // ground
-  trackTint: '#ffffff', paddockTint: '#d2cfc8', grass: '#5d8a3a', grassDry: '#8a9a4a', grassTip: '#86a64c', grassBase: '#34501f',
-  // track furniture
-  line: '#f4f4f0', kerbRed: '#d8231b', kerbWhite: '#f2f2ee', rubber: '#000000',
-  coneBlue: '#1f5fff', coneYellow: '#ffd21f', coneOrange: '#ff7a00', coneBand: '#f6f6f6',
-  // venue
-  steel: '#c9ced6', steelDark: '#5f6670', concrete: '#b9b6ae', seatBlue: '#1d4fa8', seatRed: '#c0392b',
-  tentWhite: '#f1f1ee', fence: '#8d949c', towerBody: '#22262e',
-  teams: ['#e10600', '#00a19c', '#ff8000', '#1e41ff', '#00d2be', '#ffd200', '#9b0000', '#2b2d42'],
-  trunk: '#6b4a2b', leaf: ['#2f6b2c', '#3d7a33', '#4b8a3a', '#2a5e2a'],
+  get sun() { return token('sun'); }, get hemiSky() { return token('hemi-sky'); }, get hemiGround() { return token('hemi-ground'); }, get fog() { return token('fog'); },
+  get paddockTint() { return token('m-paddock'); }, get grass() { return token('m-grass'); }, get grassDry() { return token('m-grass-dry'); },
+  get grassTip() { return token('m-grass-tip'); }, get grassBase() { return token('m-grass-root'); },
+  get line() { return token('m-line'); }, get kerbRed() { return token('m-kerb-a'); }, get kerbWhite() { return token('m-kerb-b'); }, get rubber() { return token('m-rubber'); },
+  get coneBlue() { return token('m-cone-left'); }, get coneYellow() { return token('m-cone-right'); }, get coneOrange() { return token('m-cone-start'); },
+  get coneBand() { return token('m-cone-band'); }, get coneFoot() { return token('m-cone-foot'); },
+  get steel() { return token('m-steel'); }, get concrete() { return token('m-concrete'); }, get stand() { return token('m-stand'); },
+  get asphaltDark() { return token('m-asphalt-dark'); }, get glass() { return token('m-glass'); }, get pylon() { return token('m-pylon'); },
+  get tentWhite() { return token('m-tent'); }, get fence() { return token('m-fence'); }, get towerBody() { return token('m-tower'); }, get gantry() { return token('m-gantry'); },
+  get teams() { return tokenList('m-teams'); }, get trunk() { return token('m-trunk'); }, get leaf() { return tokenList('m-leaf'); },
+  get neutral() { return token('neutral'); }, get ink() { return token('ink'); }, get ink2() { return token('ink-2'); }, get bg() { return token('bg'); },
+  get mut() { return token('mut'); }, get hairline() { return token('hairline'); }, get fontDisplay() { return token('font-display'); },
+  shadowInk: a => `rgba(${token('shadow-ink')}, ${a})`,
 };

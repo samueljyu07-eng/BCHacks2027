@@ -63,7 +63,7 @@ export function createGround(ctx, T, L) {
   geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
 
   const asph = pbrSet('asphalt_pit_lane'), grass = pbrSet('leafy_grass');
-  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 });
+  const mat = new THREE.MeshStandardMaterial({ color: PAL.neutral, roughness: 1, metalness: 0 });
   const uniforms = {
     asphMap: { value: asph.map }, asphRough: { value: asph.roughnessMap }, asphNorm: { value: asph.normalMap },
     grassMap: { value: grass.map }, grassRough: { value: grass.roughnessMap }, grassNorm: { value: grass.normalMap },

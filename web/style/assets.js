@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/jsm/loaders/DRACOLoader.js';
 import { HDRLoader } from '../vendor/jsm/loaders/HDRLoader.js';
+import { PAL } from './palette.js';
 
 const texLoader = new THREE.TextureLoader();
 const draco = new DRACOLoader().setDecoderPath('./vendor/jsm/libs/draco/gltf/');
@@ -52,7 +53,7 @@ export function loadKenney(name) {
         for (const [an, size] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = flat.attributes[an]; if (!a) continue;
           geo.setAttribute(an, new THREE.BufferAttribute(new Float32Array(a.array.slice(gr.start * size, (gr.start + gr.count) * size)), size)); }
         geo.applyMatrix4(o.matrixWorld);
-        if (!byMat.has(key)) byMat.set(key, { geos: [], color: m.color ? m.color.clone() : new THREE.Color('#888'), name: m.name, map: m.map || null });
+        if (!byMat.has(key)) byMat.set(key, { geos: [], color: m.color ? m.color.clone() : new THREE.Color(PAL.concrete), name: m.name, map: m.map || null });
         byMat.get(key).geos.push(geo);
       }
     });
