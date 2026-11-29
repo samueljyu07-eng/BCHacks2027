@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
 import { createRenderer, createStyle } from './style/index.js';   // all venue visuals live in web/style/
+import { token } from './style/tokens.js';
 
 const R = window.RACE, TK = R.track, N = TK.x.length, LAP = R.lapLength;
 const ROAD_W = 4.5, CONE_OFF = 2.9, CAR_SCALE = 1.52, CAR_LIFT = 0.397 * CAR_SCALE;
@@ -132,23 +133,26 @@ function fillPickers() {
 fillPickers();
 
 // ---------------- HUD ----------------
+const DELTA_ALERT_S = 0.5;   // the Δ-vs-ghost readout turns red once the active car is losing more than this
 const wheelLeds = [...document.querySelectorAll('#wheelHud .wled')];
 function hud(active, aPose, ghost, gPose) {
   const i = aPose.st.i, m = carMeta[active.id];
   const cue = !aPose.st.dnf && !aPose.st.fin && raceT > 0 ? active.hmi.cue[i] : 0, warn = aPose.st.dnf ? 2 : active.hmi.warn[i];
-  let gap = '';
+  let gap = '', gapLbl = 'Δ baseline', losing = false;
   if (ghost && gPose) {
-    if (gPose.st.dnf) gap = 'Baseline: DNF';
+    gapLbl = 'Δ ' + carMeta[ghost.id].name;
+    if (gPose.st.dnf) gap = 'DNF';
     else { const ga = gPose.st.prog, aa = aPose.st.prog;
       const dt = ga <= aa ? ghost.t[Math.min(i, S.n - 1)] - raceT : -(active.t[Math.min(gPose.st.i, S.n - 1)] - raceT);
-      gap = `${carMeta[ghost.id].name} ${dt >= 0 ? '+' : ''}${dt.toFixed(1)} s`; }
+      gap = `${dt >= 0 ? '+' : '−'}${Math.abs(dt).toFixed(1)} s`; losing = dt < -DELTA_ALERT_S; }
   }
-  $('hudCar').innerHTML = `<span class="dot" style="background:${m.color}"></span>${m.name}`;
-  $('hudLap').textContent = `LAP ${S.lap[i]}/${S.laps}`;
-  $('hudSpd').textContent = `${active.spd[i].toFixed(0)} km/h`;
-  $('hudSoc').textContent = `SoC ${active.soc[i].toFixed(1)}%`;
-  $('hudV').textContent = `${active.v[i].toFixed(0)} V`; $('hudV').style.color = active.v[i] < 392 ? '#ff4d4d' : active.v[i] < 402 ? '#ffab2e' : '';
-  $('hudGap').textContent = gap;
+  $('hudCar').innerHTML = `<span class="dot"></span>${m.name}`;
+  $('hudLap').textContent = `${S.lap[i]}/${S.laps}`;
+  $('hudSpd').textContent = active.spd[i].toFixed(0);
+  $('hudSoc').textContent = `${active.soc[i].toFixed(1)}%`;
+  $('hudV').textContent = active.v[i].toFixed(0); $('hudV').className = active.v[i] < 392 ? 'alert' : active.v[i] < 402 ? 'warn' : '';
+  $('hudSoc').className = active.soc[i] < 2 ? 'alert' : active.soc[i] < 5 ? 'warn' : '';
+  $('hudGap').textContent = gap; $('hudGap').className = losing ? 'loss' : ''; $('hudGapLbl').textContent = gapLbl;
   $('hudCue').className = 'cuechip ' + (aPose.st.dnf ? 'dnf' : cue ? 'lift' : 'push');
   $('hudCue').textContent = aPose.st.dnf ? 'DNF' : cue ? 'LIFT & COAST' : 'PUSH';
   // driver-POV steering wheel mirrors the physical HID
@@ -156,7 +160,7 @@ function hud(active, aPose, ghost, gPose) {
   const lamp = $('wLamp'); lamp.className = 'wlamp w' + warn;
   $('wSpd').textContent = active.spd[i].toFixed(0); $('wLap').textContent = `${S.lap[i]}/${S.laps}`; $('wSoc').textContent = active.soc[i].toFixed(1) + '%';
   $('wMsg').textContent = aPose.st.dnf ? 'BMS CUTOFF' : cue ? 'LIFT' : warn === 2 ? 'BATTERY CRIT' : warn === 1 ? 'BATTERY LOW' : 'PUSH';
-  $('wMsg').style.color = aPose.st.dnf || warn === 2 ? '#ff4d4d' : cue ? '#5aa2ff' : warn === 1 ? '#ffab2e' : '#cfd6e4';
+  $('wMsg').style.color = token(aPose.st.dnf || warn >= 1 || cue ? 'accent' : 'ink');
 }
 
 // ---------------- loop ----------------

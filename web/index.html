@@ -46,9 +46,20 @@ code{font-family:var(--font-display);font-size:11px;color:var(--ink-2)}
 #view3d{position:relative;height:560px;border-radius:8px;overflow:hidden;background:#9cd2ff}
 #trackCv{position:absolute;right:10px;bottom:10px;width:250px;background:rgba(13,16,22,.78);border-radius:8px;border:1px solid #262b36}
 #v3dLoading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#0d1016;font-weight:700;pointer-events:none}
-#hud{position:absolute;left:10px;top:10px;background:rgba(13,16,22,.78);border-radius:8px;padding:8px 12px;min-width:260px}
-#hud .hudrow{display:flex;gap:12px;align-items:center;margin-top:4px;font-variant-numeric:tabular-nums}#hudCar{font-weight:700}
-.cuechip{padding:3px 10px;border-radius:99px;font-weight:800;font-size:12px;letter-spacing:.04em}.cuechip.push{background:#2a2f3a}.cuechip.lift{background:#2f7dff;color:#fff}.cuechip.dnf{background:#ff4d4d;color:#fff}
+#hud{position:absolute;left:10px;top:10px;background:var(--glass-strong);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));
+  border:1px solid var(--hairline);border-radius:var(--radius);padding:var(--sp-3) var(--sp-4);min-width:300px}
+#hudCar{font:500 var(--label-size)/1 var(--font-ui);letter-spacing:var(--label-track);text-transform:uppercase;color:var(--ink-2);padding-bottom:var(--sp-2);border-bottom:1px solid var(--hairline)}
+#hudCar .dot{background:var(--marker);box-shadow:0 0 8px rgba(255,255,255,.6);width:6px;height:6px;vertical-align:1px}
+.hudstats{display:flex;margin:var(--sp-2) 0}
+.stat{display:flex;flex-direction:column;gap:3px;padding:0 var(--sp-3);border-left:1px solid var(--hairline)}.hudstats .stat:first-child{padding-left:0;border-left:0}
+.stat small{font:500 9px/1 var(--font-ui);letter-spacing:var(--label-track);text-transform:uppercase;color:var(--mut)}
+.stat b{font:400 var(--num-size)/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.stat b.warn{color:var(--accent)}.stat b.alert{color:var(--accent);text-shadow:0 0 12px var(--accent-glow)}
+#hud .hudrow{display:flex;align-items:center;gap:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--hairline)}
+.stat.delta{border-left:0;padding:0}.stat.delta b{font-size:15px;color:var(--ink-2)}.stat.delta b.loss{color:var(--accent);text-shadow:0 0 10px var(--accent-glow)}
+.cuechip{padding:4px 12px;border-radius:var(--radius-pill);font:400 12px/1.2 var(--font-display);letter-spacing:.08em;border:1px solid var(--ink-2);color:var(--ink)}
+.cuechip.push{background:transparent}
+.cuechip.lift,.cuechip.dnf{background:var(--accent);border-color:var(--accent);color:var(--ink);box-shadow:0 0 16px var(--accent-glow)}
 #camBtns{position:absolute;right:10px;top:10px;display:flex;gap:6px}#camBtns button{background:rgba(13,16,22,.78)}#camBtns button.on{background:var(--amber);color:#111}
 #legend3d{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:3px;background:rgba(13,16,22,.7);padding:6px 10px;border-radius:8px;font-size:12px}
 #legend3d i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:6px;vertical-align:2px}
@@ -83,8 +94,10 @@ footer{padding:0 18px 16px;color:var(--mut);font-size:12px}
     <div class="row small"><label class="ctl">Active <select id="pickActive"></select></label><label class="ctl">Ghost <select id="pickGhost"></select></label></div></div>
    <div id="view3d">
     <div id="v3dLoading">Loading EV1 model…</div>
-    <div id="hud"><div id="hudCar"></div><div class="hudrow"><b id="hudLap"></b><span id="hudSpd"></span><span id="hudSoc"></span><span id="hudV"></span></div>
-     <div class="hudrow"><span id="hudCue" class="cuechip push">PUSH</span><span id="hudGap" class="mut"></span></div></div>
+    <div id="hud"><div id="hudCar"></div>
+     <div class="hudstats"><div class="stat"><small>Lap</small><b id="hudLap"></b></div><div class="stat"><small>km/h</small><b id="hudSpd"></b></div>
+      <div class="stat"><small>SoC</small><b id="hudSoc"></b></div><div class="stat"><small>V</small><b id="hudV"></b></div></div>
+     <div class="hudrow"><span id="hudCue" class="cuechip push">PUSH</span><div class="stat delta"><small id="hudGapLbl">Δ baseline</small><b id="hudGap"></b></div></div></div>
     <div id="camBtns"><button id="camChase" class="on">Chase cam</button><button id="camPov">Driver POV</button><span class="small mut" style="align-self:center">[C]</span></div>
     <div id="legend3d"><span><i style="background:#2f8bff"></i>active car's lift &amp; coast zones (this lap)</span><span><i style="background:#ff3b30"></i>braking zones</span><span><i style="background:#bfe8ff;opacity:.7"></i>ghost</span></div>
     <div id="wheelHud"><div class="wheel">
